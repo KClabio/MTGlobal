@@ -562,7 +562,7 @@ await suite(async (b) => {
     };
     const now = new Date();
     await d.collection('quoterequests').insertMany([
-      { name: 'ZZ Data Owner', phone: '0912345678', email: owner.email, schoolOrCompany: 'THCS Dữ Liệu', message: 'ZZ tin nhắn của tôi', interestedIn: 'khac', status: 'da_lien_he', user: owner.id, details: [{ kind: '', labelVi: 'Số lớp', labelEn: 'Classes', valueVi: '3', valueEn: '3' }], createdAt: now, updatedAt: now },
+      { name: 'ZZ Data Owner', phone: '0912345678', email: owner.email, schoolOrCompany: 'THCS Dữ Liệu', message: 'ZZ tin nhắn của tôi', interestedIn: 'khac', status: 'da_lien_he', user: owner.id, details: [{ kind: '', labelVi: 'Số lớp', labelEn: 'Classes', valueVi: '3', valueEn: '3' }], sourcePage: '/lien-he', cameFrom: '/giai-phap/stem-lab', createdAt: now, updatedAt: now },
       { name: 'ZZ Data Other', phone: '', email: other.email, schoolOrCompany: '', message: 'ZZ tin nhắn người khác', interestedIn: 'khac', status: 'moi', user: other.id, details: [], createdAt: now, updatedAt: now },
     ]);
     removeLater('quoterequests', { name: /^ZZ Data / });
@@ -594,6 +594,8 @@ await suite(async (b) => {
       txt.includes('TÀI KHOẢN') && txt.includes('YÊU CẦU ĐÃ GỬI (1)') && txt.includes(owner.email) && photoUrl(txt) && /Vai trò\s+: Khách hàng/.test(txt)
       && /Ngày tham gia\s+: \d{1,2}\/\d{1,2}\/\d{4}, \d\d:\d\d/.test(txt) && /Đồng ý Chính sách bảo mật lúc : \d{1,2}\/\d{1,2}\/\d{4}/.test(txt)
       && /Yêu cầu 1 — .* · Đã liên hệ/.test(txt) && txt.includes('ZZ tin nhắn của tôi') && /Số lớp\s+: 3/.test(txt), txt.slice(0, 3000));
+    check('… the pages kept with the request (Chính sách bảo mật): "Gửi từ trang" and "Trang bạn xem trước đó" as full addresses',
+      /Gửi từ trang\s+: https?:\/\/\S+\/lien-he\r\n/.test(txt) && /Trang bạn xem trước đó\s*: https?:\/\/\S+\/giai-phap\/stem-lab\r\n/.test(txt), txt.slice(0, 3000));
     check('… nothing of another account, no password hash, Google id, two-step key or database ids', secretFree(txt));
 
     f = await file('docx');
@@ -602,6 +604,7 @@ await suite(async (b) => {
     check('… Word\'s own Title / Heading 1 / Heading 2 styles, and the photo inside the file', /w:val="Title"/.test(word.xml) && /w:val="Heading1"/.test(word.xml) && /w:val="Heading2"/.test(word.xml) && word.media >= 1, { media: word.media });
     check('… the same content: email, "Khách hàng", the request with "Đã liên hệ", the message and "Số lớp" 3', word.text.includes(owner.email) && word.text.includes('Khách hàng') && /Yêu cầu 1 — .* · Đã liên hệ/.test(word.text)
       && word.text.includes('ZZ tin nhắn của tôi') && /Số lớp\n3/.test(word.text) && photoUrl(word.text), word.text.slice(0, 1500));
+    check('… and the same two pages', /Gửi từ trang\nhttps?:\/\/\S+\/lien-he/.test(word.text) && /Trang bạn xem trước đó\nhttps?:\/\/\S+\/giai-phap\/stem-lab/.test(word.text), word.text.slice(0, 1500));
     check('… nothing of another account or any secret', secretFree(word.text));
 
     f = await file('pdf');

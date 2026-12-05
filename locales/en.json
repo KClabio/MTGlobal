@@ -277,6 +277,8 @@
     "status": "Status",
     "interest": "Interested in",
     "edited": "Last edited",
+    "sentFrom": "Sent from page",
+    "cameFrom": "Page you viewed before",
     "message": "Message",
     "noPassword": "This copy never includes your password.",
     "questions": "Questions about your data: see the Privacy Policy at {url}",

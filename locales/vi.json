@@ -277,6 +277,8 @@
     "status": "Trạng thái",
     "interest": "Quan tâm",
     "edited": "Sửa lần cuối",
+    "sentFrom": "Gửi từ trang",
+    "cameFrom": "Trang bạn xem trước đó",
     "message": "Nội dung",
     "noPassword": "Bản sao này không bao gồm mật khẩu.",
     "questions": "Câu hỏi về dữ liệu của bạn: xem Chính sách bảo mật tại {url}",

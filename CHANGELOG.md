@@ -29,6 +29,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ### Fixed
 - **Two building blocks updated with their makers' security fixes:** the database library (mongoose 9.13.2) and the tool that shrinks the website's scripts (terser 5.51.4). Nothing changes on the pages.
+- **"Tải dữ liệu của tôi" now lists everything the Chính sách bảo mật says is kept with a request:** each request also shows "Gửi từ trang" (the page whose form sent it) and "Trang bạn xem trước đó" (the website page opened just before the form), as web addresses, when they were recorded.
 
 ---
 

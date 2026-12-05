@@ -706,4 +706,27 @@ check('login limit: keys are case-insensitive', lt.keyFor('email', ' An@Truong.V
     q.map((x) => x.key).join() === 'program,level,participants,province' && q[0].required && q[0].options.length === 4 && q.every((x) => x.type !== 'choice' || x.options.every((o) => o.vi && o.en)), q);
 }
 
+{
+  // "Dữ liệu của bạn": each request also lists the pages Chính sách bảo mật says are kept with it
+  const { buildExport, toText } = appRequire('./lib/data-export.js');
+  const { makeTranslator } = appRequire('./lib/i18n.js');
+  const user = { name: 'A', email: 'a@example.com', role: 'customer', createdAt: new Date() };
+  // longer than the value column, shorter than the 80-character page: it must move to its own line whole
+  const longPath = '/tin-tuc/mot-bai-viet-dai-ve-phong-lab-stem-cho-truong';
+  const base = { name: 'A', message: 'Xin chào', interestedIn: 'khac', status: 'moi', createdAt: new Date(), details: [] };
+  const reqs = [{ ...base, sourcePage: '/lien-he', cameFrom: longPath }, { ...base, sourcePage: '', cameFrom: '' }];
+  const rowsOf = (lang) => buildExport(user, reqs, { lang, t: makeTranslator(lang), siteBase: 'https://mtg.example' });
+  const find = (rows, label) => (rows.find((r) => r[0] === label) || [])[1];
+  const vi = rowsOf('vi');
+  const items = vi.requests.items;
+  check('data copy: a request lists "Gửi từ trang" and "Trang bạn xem trước đó" as full web addresses',
+    find(items[0].rows, 'Gửi từ trang') === 'https://mtg.example/lien-he' && find(items[0].rows, 'Trang bạn xem trước đó') === 'https://mtg.example' + longPath, items[0] && items[0].rows);
+  check('… a request without them gets neither line (no empty "—" rows)', !find(items[1].rows, 'Gửi từ trang') && !find(items[1].rows, 'Trang bạn xem trước đó'), items[1] && items[1].rows);
+  const en = rowsOf('en');
+  const enItems = en.requests.items;
+  check('… in English: "Sent from page" and "Page you viewed before"', find(enItems[0].rows, 'Sent from page') === 'https://mtg.example/lien-he' && !!find(enItems[0].rows, 'Page you viewed before'), enItems[0] && enItems[0].rows);
+  const txt = toText(vi).toString('utf8');
+  check('… the text file keeps the long address whole on one line', txt.split(/\r?\n/).some((l) => l.trim() === 'https://mtg.example' + longPath || l.endsWith(' https://mtg.example' + longPath)), txt);
+}
+
 process.exit(result() ? 1 : 0);
