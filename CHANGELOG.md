@@ -6,7 +6,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.11.0] - 2026-12-05
 
 ### Changed
 - **"Phân phối sản phẩm công nghệ" is now "Trải nghiệm STEM, Robotics & AI".** The service has a new address, /dich-vu/trai-nghiem-stem; the old address and old links lead there. It now presents three hands-on programmes for children, students and families: "Trải nghiệm STEM – Robotics AI", "Trải nghiệm STEM thủ công mỹ nghệ – khoa học – robotics" and "Trải nghiệm STEM nông nghiệp thông minh". Each one has its own description, a list of activities and real photos: 8 of children making wooden crafts on mini machine tools, and 15 from the smart-farm greenhouse. The Robotics AI programme shows its text only until its photos arrive. The menu, the Dịch vụ cards, the Dịch vụ banner line, the Điều khoản sử dụng page and the request topics use the new name. The service's request form now asks which programme, the age or school level, the number of people and the province.
@@ -25,7 +25,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [1.10.0] - 2026-11-16
+## [1.10.0] - 2026-11-16 · `484aa48`
 
 ### Changed
 - **The steps on the Dịch vụ pages now run down a trail, like the steps on the Giải pháp pages.** On Tư vấn du học, "Lộ trình xây dựng hồ sơ du học STEM" shows its five steps as numbered round stops on one coloured line going down the page, with arrows between them. When the steps scroll into view, the line fills from the first stop to the last, and each step lights up as the line reaches it. The pointer highlights a step. On phones it looks the same, and when printed every step shows.
