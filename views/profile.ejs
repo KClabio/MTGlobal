@@ -183,12 +183,34 @@
           <p class="form-hint profile-data-hint" data-privacy-hint><%= t('privacy.dataText') %> <a href="/chinh-sach-bao-mat"><%= t('privacy.title') %></a>.</p>
           <% if (dState.error) { %><div class="form-alert error" data-delete-error><%= dState.error %></div><% } %>
           <div class="profile-data-actions">
-            <a class="btn btn-ghost" href="/ho-so/du-lieu" download data-data-download><%- include('admin/partials/icon', { name: 'download', size: 16 }) %> <%= t('privacy.download') %></a>
+            <%# Opens the format box below (main.js); without JavaScript the link itself downloads the PDF %>
+            <a class="btn btn-ghost" href="/ho-so/du-lieu" download data-data-download aria-haspopup="dialog"><%- include('admin/partials/icon', { name: 'download', size: 16 }) %> <%= t('privacy.download') %></a>
             <% if (canDeleteSelf) { %>
               <button type="button" class="btn btn-ghost btn-danger-ghost" data-account-delete aria-haspopup="dialog"><%- include('admin/partials/icon', { name: 'trash', size: 16 }) %> <%= t('privacy.deleteAccount') %></button>
             <% } %>
           </div>
           <% if (!canDeleteSelf) { %><p class="form-hint" data-staff-no-delete><%= t('privacy.staffNoDelete') %></p><% } %>
+          <%# "Tải dữ liệu của tôi": choose PDF, Word or text; the file comes as a download, so the page stays (lib/data-export.js) %>
+          <dialog class="profile-confirm format-box" data-format-box aria-labelledby="dataFormatTitle">
+            <form method="GET" action="/ho-so/du-lieu" data-format-form>
+              <h3 id="dataFormatTitle"><%= t('privacy.formatTitle') %></h3>
+              <fieldset class="format-choices">
+                <legend><%= t('privacy.formatLegend') %></legend>
+                <% [['pdf', 'Pdf'], ['docx', 'Docx'], ['txt', 'Txt']].forEach(function (f, i) { %>
+                  <label class="format-choice" data-format-choice="<%= f[0] %>">
+                    <input type="radio" name="format" value="<%= f[0] %>"<%= i === 0 ? ' checked' : '' %> aria-labelledby="format-<%= f[0] %>-name" aria-describedby="format-<%= f[0] %>-hint">
+                    <span class="format-choice-name" id="format-<%= f[0] %>-name"><%= t('privacy.format' + f[1]) %></span>
+                    <span class="format-choice-hint" id="format-<%= f[0] %>-hint"><%= t('privacy.format' + f[1] + 'Hint') %></span>
+                  </label>
+                <% }) %>
+              </fieldset>
+              <p class="form-hint format-summary"><%= t('privacy.formatSummary') %></p>
+              <div class="profile-confirm-actions">
+                <button type="button" class="btn btn-ghost" data-confirm-cancel><%= t('common.cancel') %></button>
+                <button type="submit" class="btn btn-primary" data-format-submit><%- include('admin/partials/icon', { name: 'download', size: 16 }) %> <%= t('privacy.formatDownload') %></button>
+              </div>
+            </form>
+          </dialog>
           <%- include('partials/help-link', { text: t('help.dataHelp'), anchor: 'quyen-rieng-tu' }) %>
           <% if (canDeleteSelf) { %>
             <dialog class="profile-confirm account-confirm" data-account-confirm aria-labelledby="accountConfirmTitle"<%= dState.error ? ' data-open-now' : '' %>>

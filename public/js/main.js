@@ -564,6 +564,33 @@ document.querySelectorAll('[data-history-back]').forEach(function (link) {
     accountBox.setAttribute('open', ''); // no <dialog> support: the form simply shows on the page
   }
 
+  // "Tải dữ liệu của tôi": a box to choose PDF, Word or text (the last choice is remembered in this browser). Its form
+  // asks for the file; the file comes as a download, so the page stays and the box simply closes
+  var dataLink = document.querySelector('[data-data-download]');
+  var formatBox = document.querySelector('[data-format-box]');
+  if (dataLink && formatBox && typeof formatBox.showModal === 'function') {
+    var FORMAT_KEY = 'mtg-data-format';
+    var chosen = function () { return formatBox.querySelector('input[name="format"]:checked'); };
+    try {
+      var savedFormat = localStorage.getItem(FORMAT_KEY);
+      formatBox.querySelectorAll('input[name="format"]').forEach(function (r) { if (r.value === savedFormat) r.checked = true; });
+    } catch (err) { /* private mode: PDF stays chosen */ }
+    dataLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      formatBox.showModal();
+      chosen().focus();
+    });
+    formatBox.querySelector('[data-confirm-cancel]').addEventListener('click', function () { formatBox.close(); });
+    formatBox.addEventListener('close', function () { dataLink.focus(); }); // also after Esc
+    formatBox.querySelector('[data-format-form]').addEventListener('submit', function () {
+      try { localStorage.setItem(FORMAT_KEY, chosen().value); } catch (err) { /* not remembered */ }
+      setTimeout(function () { formatBox.close(); }, 0); // after the browser has asked for the file
+    });
+    closeOnBackdrop(formatBox);
+  } else if (formatBox) {
+    formatBox.setAttribute('open', ''); // no <dialog> support: the choice simply shows on the page
+  }
+
   function closeOnBackdrop(box) { // a click on the dimmed page around the box closes it
     box.addEventListener('click', function (e) {
       var r = box.getBoundingClientRect();

@@ -56,8 +56,8 @@ await suite(async (b) => {
     check('the database holds a hash, not the link\'s token', stored.passwordReset && stored.passwordReset.tokenHash !== token && !JSON.stringify(stored).includes(token));
 
     const c = sidClient(user.sid);
-    r = await c.req('/ho-so/du-lieu');
-    check('"Tải dữ liệu của tôi" doesn\'t include it', r.status === 200 && !r.text.includes('tokenHash'));
+    r = await c.req('/ho-so/du-lieu?format=txt'); // the readable copy; PDF and Word are built from the same content
+    check('"Tải dữ liệu của tôi" doesn\'t include it', r.status === 200 && r.text.includes('TÀI KHOẢN') && !r.text.includes('tokenHash') && !r.text.includes(token));
   });
 
   await part(b, 'the link: password rules, one use, other devices logged out', async () => {

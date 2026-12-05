@@ -16,7 +16,19 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 - **Pages without a description say so.** An equipment item or a reference project without a description now shows "Thông tin chi tiết đang được cập nhật. Liên hệ MTG để được tư vấn." (in English "Details are being updated. Contact MTG for advice.") next to the button to ask MTG, instead of a page with only a title and photos. The note goes away by itself once a description is saved.
 
 ### Changed
+- **"Tải dữ liệu của tôi": choose PDF, Word or text.** In Hồ sơ → Dữ liệu của bạn, the button now opens a small box to choose the file instead of always giving a JSON file that most people can't read. The copy holds the same information in each format (the account and every request sent, never the password), in the language of the page:
+  - **PDF**, to read and print: A4, the MTG logo, the profile photo, the account and each request as tidy tables in the website's own font, page numbers;
+  - **Word (.docx)**, to edit: the same layout with Word's own headings, so it opens in Word or Google Docs;
+  - **text (.txt)**, the lightest: opens on any device, Vietnamese shown correctly even in old Notepad, lines of at most 80 characters.
+
+  The last choice is remembered; without JavaScript the button gives the PDF. The Hỗ trợ answer "Làm sao để tải về dữ liệu của tôi?" explains the choice.
+
+  ![The "Tải dữ liệu của tôi" box: PDF, Word (.docx) or Văn bản (.txt)](docs/screenshots/1.12.0/tai-du-lieu-chon-dinh-dang.jpg)
+  ![The PDF copy: account and requests in tables](docs/screenshots/1.12.0/tai-du-lieu-pdf.jpg)
 - **Dự án tham khảo shows only the school levels that have projects.** The empty "Đại học" group ("Chưa có dự án ở cấp học này — đang cập nhật") is gone; it comes back by itself when a university project is added. The admin still offers every level.
+
+### Fixed
+- **Two building blocks updated with their makers' security fixes:** the database library (mongoose 9.13.2) and the tool that shrinks the website's scripts (terser 5.51.4). Nothing changes on the pages.
 
 ---
 

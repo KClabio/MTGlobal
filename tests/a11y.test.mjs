@@ -43,6 +43,15 @@ await suite(async (b) => {
     const customer = await createUser('a11y', 'customer');
     await b.login(customer.sid);
     await checkPages(['/tai-khoan', '/ho-so', '/lien-he', '/san-pham/robot-leo-cau-thang'], ', logged in');
+    // The "Tải dữ liệu của tôi" box, open: every axe rule on the box (names, radio group, dialog name, contrast…)
+    for (const lang of ['vi', 'en']) {
+      await nav('/ho-so?lang=' + lang, 400);
+      await ev(AXE);
+      await b.clickAt('[data-data-download]'); await b.sleep(300);
+      const found = await ev(`axe.run(document.querySelector('[data-format-box]'), { resultTypes: ['violations'] })
+        .then((r) => r.violations.map((v) => v.id + ': ' + v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')))`);
+      check(`/ho-so (${lang}), "Tải dữ liệu của tôi" box open: no problem found by any axe rule`, found.length === 0, found);
+    }
     const owner = await createUser('a11y-owner', 'owner');
     await b.login(owner.sid);
     for (const lang of ['vi', 'en']) {

@@ -17,6 +17,8 @@ const { isStaff } = require('../lib/roles');
 const { passwordProblem } = require('../lib/passwords');
 const twoFactor = require('../lib/two-factor');
 const QRCode = require('qrcode');
+const { renderExport } = require('../lib/data-export');
+const { siteBase } = require('../lib/sitemap');
 
 // Sign-up gatekeeping (the browser checks the same first: public/js/main.js, [data-register-form]): name required,
 // a valid email, a phone only if it looks like one (phone and school are optional), a long enough password typed twice
@@ -504,47 +506,21 @@ router.post('/ho-so/2-buoc/doi-dien-thoai', requireAuth, async (req, res) => {
   req.session.save(() => res.redirect(303, '/dang-nhap/xac-minh'));
 });
 
-// "Tải dữ liệu của tôi" (Decree 13: a copy of your data): the account and every request sent, as one JSON file.
-// Never the password hash, the Google id or database ids.
+// "Tải dữ liệu của tôi" (Decree 13: a copy of your data): the account and every request sent, as PDF, Word or text,
+// chosen in the pop-up on Hồ sơ (?format=pdf|docx|txt; anything else, e.g. an old link, gives the PDF). Built by
+// lib/data-export.js in the page's language. Never the password hash, the Google id, the two-step key or database ids.
 router.get('/ho-so/du-lieu', requireAuth, async (req, res) => {
-  const t = res.locals.t;
+  const { t, lang, settings } = res.locals;
   const user = await User.findById(req.user._id).lean();
   const requests = await QuoteRequest.find({ user: user._id }).sort({ createdAt: 1 }).lean();
-  const data = {
-    website: 'MTG — Mễ Trì Global',
-    exportedAt: new Date(),
-    account: {
-      name: user.name,
-      email: user.email,
-      phone: user.phone || '',
-      schoolOrCompany: user.schoolOrCompany || '',
-      bio: user.bio || '',
-      avatar: user.avatar || null,
-      role: user.role,
-      linkedToGoogle: !!user.googleId,
-      hasPassword: !!user.passwordHash,
-      joinedAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      privacyAcceptedAt: user.privacyAcceptedAt || null,
-    },
-    requests: requests.map((r) => ({
-      sentAt: r.createdAt,
-      updatedAt: r.updatedAt,
-      editedAt: r.editedAt || null,
-      status: t('admin.status.' + r.status),
-      interestedIn: t('admin.interest.' + r.interestedIn),
-      name: r.name,
-      phone: r.phone,
-      email: r.email,
-      schoolOrCompany: r.schoolOrCompany,
-      message: r.message,
-      details: (r.details || []).map((d) => ({ label: d.labelVi, value: d.valueVi, labelEn: d.labelEn, valueEn: d.valueEn })),
-      privacyAcceptedAt: r.privacyAcceptedAt || null,
-    })),
-  };
+  const file = await renderExport(req.query.format, {
+    user, requests, lang, t, siteBase: siteBase(req),
+    companyEmail: settings && settings.contactInfo ? settings.contactInfo.email : '',
+    logoSrc: settings ? settings.logo : null,
+  });
   res.set('Cache-Control', 'no-store');
-  res.attachment(`mtg-du-lieu-${new Date().toISOString().slice(0, 10)}.json`);
-  res.type('application/json').send(JSON.stringify(data, null, 2));
+  res.attachment(file.filename);
+  res.type(file.type).send(file.body);
 });
 
 // "Xóa tài khoản": a customer deletes their own account, photo and requests for good (owner's choice, 22 Oct 2026).

@@ -138,8 +138,8 @@ await suite(async (b) => {
     let r = await c.req('/ho-so');
     check('Hồ sơ (staff): "Đăng nhập 2 bước", on since a date, backup codes left, two buttons', r.text.includes('data-two-step-card') && /Đang bật từ \d{1,2}\/\d{1,2}\/\d{4}\./.test(r.text) && r.text.includes('Còn 9 mã dự phòng.')
       && r.text.includes('Tạo mã dự phòng mới') && r.text.includes('formaction="/ho-so/2-buoc/doi-dien-thoai"'));
-    const data = await c.req('/ho-so/du-lieu');
-    check('"Tải dữ liệu của tôi" never includes the two-step key or backup codes', data.status === 200 && !/twoFactor|backupCodes|secret|v1\./.test(data.text));
+    const data = await c.req('/ho-so/du-lieu?format=txt'); // the readable copy; PDF and Word are built from the same content
+    check('"Tải dữ liệu của tôi" never includes the two-step key or backup codes', data.status === 200 && data.text.includes('TÀI KHOẢN') && !/twoFactor|backupCodes|secret|v1\./.test(data.text));
     r = await c.req('/ho-so/2-buoc/ma-du-phong', { method: 'POST', body: form({ code: 'abc' }) });
     check('"Tạo mã dự phòng mới" with a wrong code: refused on Hồ sơ with the message', r.status === 400 && r.text.includes('data-two-step-error') && r.text.includes('Mã không đúng'));
     const oldHashes = (await twoFactorOf(staff.id)).backupCodes;

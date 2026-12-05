@@ -43,6 +43,9 @@ await suite(async (b) => {
     check('account menu: "Hỗ trợ" after Hồ sơ', /<a href="\/ho-so">Hồ sơ<\/a>\s*<a href="\/ho-tro">Hỗ trợ<\/a>/.test((await logged('/')).html));
     check('contact form and Yêu cầu của tôi: → the request questions', /<a href="\/ho-tro#gui-yeu-cau">/.test((await logged('/lien-he')).html) && /<a href="\/ho-tro#gui-yeu-cau">/.test((await logged('/tai-khoan')).html));
     check('Hồ sơ, "Dữ liệu của bạn": → the privacy questions', /<a href="\/ho-tro#quyen-rieng-tu">/.test((await logged('/ho-so')).html));
+    const helpHtml = (await page('/ho-tro')).html, helpEn = (await page('/ho-tro', 'en')).html;
+    check('"Làm sao để tải về dữ liệu của tôi?" explains choosing the format (PDF, Word or text), in both languages',
+      helpHtml.includes('Chọn định dạng (PDF để đọc và in, Word để chỉnh sửa, hoặc văn bản .txt) rồi bấm') && helpEn.includes('Choose a format (PDF to read and print, Word to edit, or plain text)'));
   });
 
   await part(b, 'search, tiles and links to one question (browser)', async () => {

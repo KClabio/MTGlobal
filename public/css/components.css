@@ -310,6 +310,21 @@ html:not(.js) .site-toast { animation: site-toast-in 450ms cubic-bezier(.22, 1, 
 .profile-data-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .profile-data-actions .btn { display: inline-flex; align-items: center; gap: 7px; }
 .profile-data-card [data-staff-no-delete] { margin: 12px 0 0; }
+/* "Tải dữ liệu của tôi" box: one card per format (PDF / Word / text), the whole card clickable, the chosen one in blue */
+.format-box { width: min(480px, calc(100vw - 32px)); text-align: left; }
+.format-box h3 { text-align: center; }
+.format-choices { display: grid; gap: 8px; margin: 14px 0 12px; padding: 0; border: 0; min-width: 0; }
+.format-choices legend { padding: 0; margin-bottom: 8px; font-weight: 600; color: var(--mtg-heading); }
+.format-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; padding: 12px 14px;
+  border: 1px solid var(--mtg-border); border-radius: var(--mtg-radius-sm); background: var(--mtg-surface); cursor: pointer;
+  transition: border-color calc(150ms * var(--anim)) ease, background-color calc(150ms * var(--anim)) ease; }
+.format-choice input { grid-row: span 2; width: 18px; height: 18px; margin: 0; accent-color: var(--mtg-blue-solid); cursor: pointer; }
+.format-choice-name { font-weight: 600; color: var(--mtg-heading); }
+.format-choice-hint { font-size: .88rem; color: var(--mtg-muted); }
+.format-choice:hover { border-color: var(--mtg-blue); }
+.format-choice:has(input:checked) { border-color: var(--mtg-blue); box-shadow: inset 0 0 0 1px var(--mtg-blue); background: var(--mtg-blue-tint); }
+.format-choice:has(input:focus-visible) { outline: 2px solid var(--mtg-blue); outline-offset: 2px; }
+.format-summary { margin: 0; text-align: center; }
 .account-confirm .form-group { text-align: left; margin: 16px 0 0; }
 /* "Xem ảnh lớn": the picture larger in a box over the dimmed page (main.js sets the picture's size in pixels).
    "← Quay lại", the browser's Back, Esc or a click outside the box close it. Keep "popup", "modal", "overlay" and

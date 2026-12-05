@@ -1,9 +1,10 @@
 // Accounts: show/hide password (eye) on login, register and profile; profile page over HTTP (about/news language,
 // avatar + bio rules, password change); role badge (view only); oversized photo refused in the browser.
-import { existsSync, readdirSync, unlinkSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, unlinkSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import AdmZip from 'adm-zip';
 import { suite, part, check, db, BASE, ROOT, createUser, removeLater, tempArticle, stamp, twoStepCode, sidClient } from './lib/index.mjs';
 
 const PUBLIC = path.join(ROOT, 'public');
@@ -572,16 +573,63 @@ await suite(async (b) => {
     await fetch(BASE + '/ho-so', { method: 'POST', body: fd, headers: { cookie: `connect.sid=${owner.sid}` } });
     const photo = (await d.collection('users').findOne({ _id: owner.id })).avatar;
 
-    let r = await call('/ho-so/du-lieu', owner.sid);
-    const data = r.status === 200 ? JSON.parse(r.text) : null;
-    check('"Tải dữ liệu của tôi": a JSON file to save (mtg-du-lieu-<date>.json), never cached', r.status === 200 && /attachment; filename="?mtg-du-lieu-\d{4}-\d{2}-\d{2}\.json"?/.test(r.headers.get('content-disposition') || '')
-      && (r.headers.get('content-type') || '').startsWith('application/json') && r.headers.get('cache-control') === 'no-store', { status: r.status, cd: r.headers.get('content-disposition'), cc: r.headers.get('cache-control') });
-    check('… with the account (email, photo, joined, consent time) and their own request (status in words, details)', data && data.account.email === owner.email && data.account.avatar === photo && data.account.role === 'customer'
-      && !!data.account.joinedAt && !!data.account.privacyAcceptedAt && data.requests.length === 1 && data.requests[0].message === 'ZZ tin nhắn của tôi' && data.requests[0].status === 'Đã liên hệ'
-      && data.requests[0].details[0].label === 'Số lớp' && data.requests[0].details[0].value === '3', data);
-    check('… nothing of another account, no password hash, no Google id, no database ids', !r.text.includes('người khác') && !/passwordHash|googleId|"_id"|"user"|\$2[aby]\$/.test(r.text));
-    r = await call('/ho-so/du-lieu', null);
-    check('not logged in: the download sends you to Đăng nhập', r.status === 302 && r.location === '/dang-nhap', r.status);
+    // "Tải dữ liệu của tôi": PDF, Word or text (lib/data-export.js); read as bytes
+    const file = async (format, sid = owner.sid, lang = 'vi') => {
+      const res = await fetch(BASE + '/ho-so/du-lieu' + (format === null ? '' : '?format=' + format), { redirect: 'manual', headers: { cookie: [sid && `connect.sid=${sid}`, `lang=${lang}`].filter(Boolean).join('; ') } });
+      const buf = Buffer.from(await res.arrayBuffer());
+      return { status: res.status, location: res.headers.get('location'), type: res.headers.get('content-type') || '', cd: res.headers.get('content-disposition') || '', cc: res.headers.get('cache-control'), buf };
+    };
+    const named = (f, ext) => new RegExp(`^attachment; filename="?mtg-du-lieu-\\d{4}-\\d{2}-\\d{2}\\.${ext}"?$`).test(f.cd);
+    const docxOf = (buf) => { const z = new AdmZip(buf); const xml = z.getEntry('word/document.xml').getData().toString('utf8');
+      return { xml, text: xml.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'"), media: z.getEntries().filter((e) => e.entryName.startsWith('word/media/')).length }; };
+    const secretFree = (text) => !text.includes('người khác') && !text.includes(other.email) && !/passwordHash|googleId|"_id"|\$2[aby]\$|twoFactor/.test(text) && !text.includes(String(owner.id));
+    const photoUrl = (text) => new RegExp(`https?://[^\\s]+${photo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text);
+
+    let f = await file('txt');
+    const txt = f.buf.toString('utf8');
+    const txtLines = txt.replace(/^\uFEFF/, '').replace(/\r\n$/, '').split('\r\n');
+    check('text: a .txt to save (mtg-du-lieu-<date>.txt, UTF-8), never cached', f.status === 200 && named(f, 'txt') && /^text\/plain; charset=utf-8$/i.test(f.type) && f.cc === 'no-store', { status: f.status, cd: f.cd, type: f.type, cc: f.cc });
+    check('… UTF-8 with a BOM, Windows line ends only, no line over 80 characters', txt.startsWith('\uFEFF') && !/[^\r]\n/.test(txt) && txtLines.every((l) => Array.from(l).length <= 80), txtLines.filter((l) => Array.from(l).length > 80));
+    check('… the account (email, photo address, "Khách hàng", joined, consent time) and their own request (status in words, message, "Số lớp: 3")',
+      txt.includes('TÀI KHOẢN') && txt.includes('YÊU CẦU ĐÃ GỬI (1)') && txt.includes(owner.email) && photoUrl(txt) && /Vai trò\s+: Khách hàng/.test(txt)
+      && /Ngày tham gia\s+: \d{1,2}\/\d{1,2}\/\d{4}, \d\d:\d\d/.test(txt) && /Đồng ý Chính sách bảo mật lúc : \d{1,2}\/\d{1,2}\/\d{4}/.test(txt)
+      && /Yêu cầu 1 — .* · Đã liên hệ/.test(txt) && txt.includes('ZZ tin nhắn của tôi') && /Số lớp\s+: 3/.test(txt), txt.slice(0, 3000));
+    check('… nothing of another account, no password hash, Google id, two-step key or database ids', secretFree(txt));
+
+    f = await file('docx');
+    const word = f.status === 200 ? docxOf(f.buf) : { xml: '', text: '', media: 0 };
+    check('Word: a .docx to save, never cached', f.status === 200 && named(f, 'docx') && f.type.startsWith('application/vnd.openxmlformats-officedocument.wordprocessingml.document') && f.cc === 'no-store' && f.buf.subarray(0, 2).toString() === 'PK', { status: f.status, cd: f.cd, type: f.type });
+    check('… Word\'s own Title / Heading 1 / Heading 2 styles, and the photo inside the file', /w:val="Title"/.test(word.xml) && /w:val="Heading1"/.test(word.xml) && /w:val="Heading2"/.test(word.xml) && word.media >= 1, { media: word.media });
+    check('… the same content: email, "Khách hàng", the request with "Đã liên hệ", the message and "Số lớp" 3', word.text.includes(owner.email) && word.text.includes('Khách hàng') && /Yêu cầu 1 — .* · Đã liên hệ/.test(word.text)
+      && word.text.includes('ZZ tin nhắn của tôi') && /Số lớp\n3/.test(word.text) && photoUrl(word.text), word.text.slice(0, 1500));
+    check('… nothing of another account or any secret', secretFree(word.text));
+
+    f = await file('pdf');
+    const pdfText = f.buf.toString('latin1');
+    check('PDF: a .pdf to save, never cached', f.status === 200 && named(f, 'pdf') && f.type === 'application/pdf' && f.cc === 'no-store', { status: f.status, cd: f.cd, type: f.type });
+    check('… a real PDF with the Be Vietnam Pro font embedded (so Vietnamese shows anywhere), at least one page', pdfText.startsWith('%PDF-') && /%%EOF\s*$/.test(pdfText) && /BeVietnamPro/.test(pdfText) && (pdfText.match(/\/Type \/Page\b/g) || []).length >= 1);
+    for (const asked of [null, 'json', 'exe']) {
+      f = await file(asked);
+      check(`no format / an old or unknown one (${asked}): the PDF`, f.status === 200 && f.type === 'application/pdf' && named(f, 'pdf'), { status: f.status, type: f.type });
+    }
+    f = await file('txt', owner.sid, 'en');
+    const txtEn = f.buf.toString('utf8');
+    check('English site: English labels (ACCOUNT, Role: Customer, Contacted)', txtEn.includes('ACCOUNT') && txtEn.includes('REQUESTS SENT (1)') && /Role\s+: Customer/.test(txtEn) && /Request 1 — .* · Contacted/.test(txtEn), txtEn.slice(0, 1200));
+    const wordEn = docxOf((await file('docx', owner.sid, 'en')).buf);
+    check('… also in Word', wordEn.text.includes('Account') && wordEn.text.includes('Customer') && wordEn.text.includes('Contacted'));
+    for (const format of ['pdf', 'docx', 'txt']) {
+      f = await file(format, null);
+      check(`not logged in (${format}): the download sends you to Đăng nhập`, f.status === 302 && f.location === '/dang-nhap', f.status);
+    }
+    // A long request (2,000 characters, 20 extra answers): the PDF runs over pages without failing
+    const big = (await d.collection('quoterequests').insertOne({ name: 'ZZ Data Big', phone: '', email: other.email, schoolOrCompany: '', message: 'Nội dung rất dài để kiểm tra. '.repeat(70).slice(0, 2000),
+      interestedIn: 'khac', status: 'moi', user: other.id, details: Array.from({ length: 20 }, (_, i) => ({ kind: '', labelVi: `Câu hỏi ${i + 1}`, valueVi: `Trả lời ${i + 1}`, labelEn: '', valueEn: '' })), createdAt: now, updatedAt: now })).insertedId;
+    f = await file('pdf', other.sid);
+    const bigPages = (f.buf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+    const bigTxt = (await file('txt', other.sid)).buf.toString('utf8');
+    check('a long request (2,000 characters, 20 answers): a PDF of 2+ pages, and the text file keeps lines ≤ 80', f.status === 200 && bigPages >= 2 && bigTxt.replace(/^\uFEFF/, '').split('\r\n').every((l) => Array.from(l).length <= 80) && bigTxt.includes('Câu hỏi 20'), { status: f.status, bigPages });
+    await d.collection('quoterequests').deleteOne({ _id: big });
+    let r;
 
     r = await call('/ho-so', owner.sid);
     check('Hồ sơ (customer): "Dữ liệu của bạn" with "Tải dữ liệu của tôi" and "Xóa tài khoản" (box asks for the password)', r.text.includes('data-privacy-card') && r.text.includes('href="/ho-so/du-lieu" download')
@@ -608,6 +656,93 @@ await suite(async (b) => {
     check('Hồ sơ (staff): download yes, no "Xóa tài khoản" (an owner deletes staff in Admin → Người dùng)', r.text.includes('href="/ho-so/du-lieu"') && !r.text.includes('data-account-delete') && r.text.includes('data-staff-no-delete'));
     r = await call('/ho-so/xoa-tai-khoan', staff.sid, { method: 'POST', body: new URLSearchParams({ confirm: staff.password }) });
     check('… and sending the form anyway is refused (403), account kept', r.status === 403 && !!(await d.collection('users').findOne({ _id: staff.id })), r.status);
+  });
+
+  await part(b, '"Tải dữ liệu của tôi" in the browser: a box to choose PDF, Word or text', async () => {
+    const u = await createUser('dataformat', 'customer');
+    const dir = path.join(ROOT, 'tests', 'output', 'downloads');
+    mkdirSync(dir, { recursive: true });
+    await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
+    const downloads = [];
+    b.on('Page.downloadWillBegin', (p) => downloads.push(p.suggestedFilename));
+    const enter = async () => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); };
+    const state = () => ev(`(() => { const box = document.querySelector('[data-format-box]'), a = document.activeElement;
+      return { open: box.open, checked: (box.querySelector('input[name="format"]:checked') || {}).value, path: location.pathname,
+        focus: a && a.name === 'format' ? a.value : a && a.hasAttribute('data-data-download') ? 'button' : a ? a.tagName : null }; })()`);
+    await b.login(u.sid);
+    await b.nav('/ho-so', 300);
+    check('without the box, the button is still a link to the file (works without JavaScript)', await ev(`document.querySelector('[data-data-download]').getAttribute('href') === '/ho-so/du-lieu' && !document.querySelector('[data-format-box]').open`));
+    await b.clickAt('[data-data-download]'); await sleep(250);
+    let s = await state();
+    check('the button opens the box: PDF chosen first, the focus on it', s.open && s.checked === 'pdf' && s.focus === 'pdf' && s.path === '/ho-so', s);
+    const choices = await ev(`[...document.querySelectorAll('[data-format-box] input[name="format"]')].map((r) => ({ v: r.value,
+      name: document.getElementById(r.getAttribute('aria-labelledby')).textContent.trim(), hint: document.getElementById(r.getAttribute('aria-describedby')).textContent.trim() }))`);
+    check('three choices, each named by its visible text with its one-line explanation: PDF, Word (.docx), Văn bản (.txt)', JSON.stringify(choices.map((c) => c.name)) === JSON.stringify(['PDF', 'Word (.docx)', 'Văn bản (.txt)'])
+      && choices.every((c) => c.hint.length > 10) && await ev(`document.querySelector('[data-format-box] legend').textContent.trim() === 'Chọn định dạng file'`), choices);
+    await b.key('Escape', 'Escape', 27); await sleep(200);
+    s = await state();
+    check('Esc closes it, the focus back on the button', !s.open && s.focus === 'button', s);
+    await b.clickAt('[data-data-download]'); await sleep(250);
+    await b.clickAt('[data-format-box] [data-confirm-cancel]'); await sleep(200);
+    s = await state();
+    check('"Hủy" closes it too, the focus back on the button', !s.open && s.focus === 'button', s);
+
+    await b.clickAt('[data-data-download]'); await sleep(250);
+    await b.clickAt('[data-format-choice="docx"] .format-choice-hint'); await sleep(100);
+    s = await state();
+    check('a click anywhere on the Word card chooses it', s.checked === 'docx', s);
+    const before = downloads.length;
+    await b.clickAt('[data-format-submit]');
+    for (let i = 0; i < 50 && downloads.length === before; i++) await sleep(100);
+    await sleep(400);
+    s = await state();
+    const got = downloads[before] || '';
+    check('"Tải về": the Word file downloads (mtg-du-lieu-<date>.docx), the box closes, the page stays', /^mtg-du-lieu-\d{4}-\d{2}-\d{2}\.docx$/.test(got) && !s.open && s.path === '/ho-so', { got, s });
+    await b.nav('/ho-so', 300);
+    await b.clickAt('[data-data-download]'); await sleep(250);
+    s = await state();
+    check('the choice is remembered after a reload (Word chosen and focused)', s.open && s.checked === 'docx' && s.focus === 'docx', s);
+    await b.key('ArrowDown', 'ArrowDown', 40); await sleep(100);
+    s = await state();
+    check('the arrow keys move between the choices (↓: text)', s.checked === 'txt' && s.focus === 'txt', s);
+    await b.key('Escape', 'Escape', 27); await sleep(150);
+
+    // Phone, light and dark: opened with the keyboard (Enter on the button), the focused card shows its ring
+    const look = () => ev(`(() => { const rgba = (c) => { const v = (c.match(/[\\d.]+/g) || []).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+      const lum = (c) => [c.r, c.g, c.b].map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+      const ratio = (a, b) => { const [x, y] = [lum(rgba(a)), lum(rgba(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const box = document.querySelector('[data-format-box]'), br = box.getBoundingClientRect();
+      const cards = [...box.querySelectorAll('.format-choice')].map((c) => { const r = c.getBoundingClientRect(), bg = getComputedStyle(c).backgroundColor;
+        return { inside: r.left >= br.left - 1 && r.right <= br.right + 1, name: +ratio(getComputedStyle(c.querySelector('.format-choice-name')).color, bg).toFixed(2), hint: +ratio(getComputedStyle(c.querySelector('.format-choice-hint')).color, bg).toFixed(2) }; });
+      const focused = document.activeElement.closest('.format-choice');
+      return { open: box.open, boxW: Math.round(br.width), fits: br.left >= 0 && br.right <= innerWidth && br.bottom <= innerHeight + 1, wide: document.documentElement.scrollWidth > innerWidth, cards,
+        ring: focused ? getComputedStyle(focused).outlineStyle : null }; })()`);
+    await b.viewport(390, 844);
+    for (const theme of ['light', 'dark']) {
+      await b.setCookie('theme', theme);
+      await b.nav('/ho-so', 300);
+      await ev(`document.querySelector('[data-data-download]').focus()`);
+      await enter(); await sleep(300);
+      const lk = await look();
+      check(`390 px, ${theme}: the box fits the screen, every card inside it, readable text (≥ 4.5), a focus ring on the chosen card`, lk.open && lk.fits && !lk.wide && lk.cards.every((c) => c.inside && c.name >= 4.5 && c.hint >= 4.5) && lk.ring === 'solid', lk);
+      await b.shot(`data-format-390-${theme}`);
+      await b.key('Escape', 'Escape', 27); await sleep(150);
+    }
+    await b.setCookie('theme', 'light');
+    await b.viewport(1280, 900);
+    await b.nav('/ho-so', 300);
+    await ev(`localStorage.removeItem('mtg-data-format')`);
+    await b.nav('/ho-so', 300);
+    await b.clickAt('[data-data-download]'); await sleep(300);
+    await b.mouse('mouseMoved', { x: 5, y: 890 }); await sleep(200); // no hover look on a card
+    if (process.env.TEST_SHOTS === '1') { // the box only (no test account details around it), for the changelog
+      const r = await ev(`(() => { const x = document.querySelector('[data-format-box]').getBoundingClientRect(); return { x: x.left + scrollX - 16, y: x.top + scrollY - 16, width: x.width + 32, height: x.height + 32 }; })()`); // page, not screen, coordinates
+      const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 85, clip: { ...r, scale: 1 } });
+      writeFileSync(path.join(ROOT, 'tests', 'output', 'data-format-1280.jpg'), Buffer.from(data, 'base64'));
+    }
+    await b.key('Escape', 'Escape', 27);
+    try { readdirSync(dir).filter((n) => n.startsWith('mtg-du-lieu-')).forEach((n) => unlinkSync(path.join(dir, n))); } catch (err) { /* nothing to clear */ }
+    await b.clearCookie('connect.sid');
   });
 
   await part(b, '"Xóa tài khoản" in the browser (asks for the password first)', async () => {
