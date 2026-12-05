@@ -1,191 +1,214 @@
-<%- include('partials/head', { active: 'dich-vu' }) %>
+<%- include('partials/head', { active: 'dich-vu-' + service.slug }) %>
 <%
+  // The service editor: one outline of the page's parts, in the order visitors see them (like the Giải pháp editor).
+  // Each part is one line ("Sửa" opens it); parts a service doesn't use stay hidden until "+ Thêm phần". Every field is
+  // always in the form (hidden parts too), with the same names as before, so saving works exactly as it did.
+  // Vietnamese / English boxes carry data-lang: the "Đang sửa" switch shows one language at a time (public/js/admin.js).
   const L = (key, vars) => t('admin.services.' + key, vars);
   const errorList = typeof errors !== 'undefined' && errors ? errors : [];
-  const errorTabs = errorList.map((e) => e.tab);
-  const TABS = [
-    { key: 'content', label: L('tabContent') },
-    { key: 'modules', label: L('tabModules'), count: (service.modules || []).length },
-    { key: 'cards', label: L('tabCards'), count: (service.cards || []).length },
-    { key: 'steps', label: L('tabSteps'), count: (service.steps || []).length },
-    { key: 'packages', label: L('tabPackages'), count: (service.packages || []).length },
-    { key: 'faqs', label: L('tabFaqs'), count: (service.faqs || []).length },
-    { key: 'media', label: L('tabMedia'), count: (service.gallery || []).length + (service.testimonials || []).length },
-    { key: 'form', label: L('tabForm'), count: (service.questions || []).length },
+  const errorParts = errorList.map((e) => (e.tab === 'content' ? 'content' : e.tab));
+  const has = (list) => (list || []).length > 0;
+  const PARTS = [
+    { key: 'content', always: true, meta: L('parts.content.meta') },
+    { key: 'pictures', always: true, photos: L('countPhotos') },
+    { key: 'modules', used: has(service.modules), rows: L('countModules'), photos: L('countPhotos') },
+    { key: 'cards', used: has(service.cards), rows: L('countCards') },
+    { key: 'steps', used: has(service.steps), rows: L('countSteps') },
+    { key: 'packages', used: has(service.packages), rows: L('countPackages') },
+    { key: 'faqs', used: has(service.faqs), rows: L('countFaqs') },
+    { key: 'media', used: has(service.gallery) || has(service.testimonials), rows: L('countTestimonials'), photos: L('countPhotos') },
+    { key: 'form', always: true, rows: L('countQuestions') },
   ];
-  const openTab = errorTabs[0] || 'content';
-  const rowList = (kind, items, id) => ({ kind, items: items || [], id });
+  const shown = (p) => p.always || p.used || errorParts.includes(p.key);
+  let num = 0;
+  PARTS.forEach(function (p) { p.shown = shown(p); p.num = p.shown ? ++num : ''; p.open = p.key === 'content' || errorParts.includes(p.key); });
+  const part = (key) => PARTS.find((p) => p.key === key);
+
+  // Opens a part: its one-line head (number, name, summary, flags, Sửa / Thu gọn) and the start of its body
+  const partStart = (key) => {
+    const p = part(key);
+    const name = L('parts.' + key + '.name');
+    const err = errorParts.includes(key);
+    const toggle = 'aria-expanded="' + p.open + '" aria-controls="part-' + key + '-body"';
+    return '<section class="page-section svc-part' + (p.open ? ' is-open' : '') + (err ? ' has-error' : '') + '" data-svc-part="' + key + '" id="part-' + key + '"'
+      + (p.rows ? ' data-meta-rows="' + p.rows + '"' : '') + (p.photos ? ' data-meta-photos="' + p.photos + '"' : '') + (p.shown ? '' : ' hidden') + '>'
+      + '<div class="ps-head">'
+      + '<span class="ps-num" data-part-num>' + p.num + '</span>'
+      + '<button type="button" class="ps-summary" data-svc-toggle ' + toggle + '>'
+      + '<span class="ps-title">' + name + '</span>'
+      + '<span class="ps-meta" data-part-meta>' + (p.meta || '') + '</span>'
+      + '<span class="ps-flag ps-flag-en" data-flag-en hidden title="' + L('enMissing') + '">EN</span>'
+      + '<span class="ps-flag ps-flag-error" data-flag-error' + (err ? '' : ' hidden') + '>' + L('hasError') + '</span>'
+      + '</button>'
+      // Its spoken name starts with the visible word ("Sửa" / "Thu gọn"), then the part's name for screen readers
+      + '<button type="button" class="btn btn-ghost btn-sm ps-edit" data-svc-toggle ' + toggle + '>'
+      + '<span data-when="closed">' + L('edit') + '</span><span data-when="open">' + L('collapse') + '</span><span class="sr-only"> ' + name + '</span></button>'
+      + '</div>'
+      + '<div class="ps-body svc-part-body" id="part-' + key + '-body"' + (p.open ? '' : ' hidden') + '>'
+      + '<p class="svc-part-hint">' + L('parts.' + key + '.hint') + '</p>';
+  };
+  const partEnd = () => '</div></section>';
+  // A pair of boxes, Vietnamese and English (one shows at a time once the switch is on)
+  const pair = (name, label, value, opts) => {
+    const o = opts || {};
+    const box = (lang) => {
+      const n = name + lang;
+      const v = value(lang) || '';
+      const field = o.rows
+        ? '<textarea class="form-control" id="f-' + n + '" name="' + n + '" rows="' + o.rows + '"' + (lang === 'Vi' && o.required ? ' required' : '') + '>' + esc(v) + '</textarea>'
+        : '<input class="form-control" id="f-' + n + '" name="' + n + '" value="' + esc(v) + '"' + (lang === 'Vi' && o.required ? ' required' : '') + (o.placeholder && lang === 'Vi' ? ' placeholder="' + esc(o.placeholder) + '"' : '') + '>';
+      return '<div class="form-group" data-lang="' + lang.toLowerCase() + '"><label for="f-' + n + '">' + L(label + lang) + '</label>' + field + '</div>';
+    };
+    return '<div class="form-row" data-lang-pair>' + box('Vi') + box('En') + '</div>';
+  };
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  // Rows of one kind, the empty row used by "+ Thêm …", and its button
+  const rowList = (kind, items, id, add) =>
+    '<div class="row-list" id="' + id + '" data-row-list="' + kind + '">'
+    + (items || []).map(function (item) { return include('partials/service-row', { kind: kind, item: item }); }).join('')
+    + '</div><template id="tpl-' + kind + '">' + include('partials/service-row', { kind: kind, item: {} }) + '</template>'
+    + '<button type="button" class="btn btn-ghost btn-sm" data-add-row="tpl-' + kind + '" data-target="' + id + '">+ ' + L(add) + '</button>';
+  const blockTitle = (name, fallback) => pair(name, 'blockTitle', (lang) => service[name + lang], { placeholder: fallback })
+    + '<p class="form-hint svc-tight">' + L('blockTitleHint', { name: fallback }) + '</p>';
 %>
 
-<div class="admin-topbar">
-  <h1><%= L('formEdit', { name: pick(service, 'title') }) %></h1>
-  <a class="btn btn-ghost" href="/dich-vu/<%= service.slug %>" target="_blank" rel="noopener"><%= L('viewPage') %> ↗</a>
-</div>
-
-<% if (errorList.length) { %>
-  <div class="form-alert error">
-    <strong><%= L('errorsTitle') %></strong>
-    <ul class="form-error-list"><% errorList.forEach(function (e) { %><li><%= e.text %></li><% }) %></ul>
+<form method="POST" action="/admin/dich-vu/<%= service._id %>/sua" enctype="multipart/form-data" data-service-form class="svc-editor"<%= errorList.length ? ' data-start-dirty' : '' %>>
+  <%# Pinned to the top of the window: the title, the way back, the public page and Save, always one click away.
+      Its status line says whether there are changes not saved yet (public/js/admin.js) %>
+  <div class="admin-topbar svc-bar" data-svc-bar>
+    <div class="svc-bar-text">
+      <h1><%= L('formEdit', { name: pick(service, 'title') }) %></h1>
+      <p class="svc-bar-status" data-save-status aria-live="polite">
+        <span class="svc-bar-hint" data-when-clean><%= L('saveHint') %></span>
+        <span class="page-unsaved" data-unsaved hidden><%= t('admin.pages.unsaved') %></span>
+      </p>
+    </div>
+    <%# The menu opens each service directly; the list (and its drag order) is one click away %>
+    <div class="admin-topbar-actions svc-bar-actions">
+      <a class="btn btn-ghost" href="/admin/dich-vu" data-all-services><span aria-hidden="true">←</span> <span class="svc-bar-long"><%= L('allServices') %></span></a>
+      <a class="btn btn-ghost" href="/dich-vu/<%= service.slug %>" target="_blank" rel="noopener"><%= L('viewPage') %> ↗</a>
+      <button type="submit" class="btn btn-primary" data-svc-save><%= t('admin.common.save') %></button>
+    </div>
   </div>
-<% } %>
 
-<form method="POST" action="/admin/dich-vu/<%= service._id %>/sua" enctype="multipart/form-data" data-service-form>
-  <div class="admin-form-grid">
-    <div>
-      <div class="admin-tabs" role="tablist" data-tabs data-open="<%= openTab %>">
-        <% TABS.forEach(function (tab) { %>
-          <button type="button" class="admin-tab<%= errorTabs.includes(tab.key) ? ' has-error' : '' %>" role="tab" data-tab="<%= tab.key %>" id="tab-<%= tab.key %>" aria-controls="panel-<%= tab.key %>">
-            <%= tab.label %><% if (tab.count !== undefined) { %> <span class="admin-tab-count" data-tab-count="<%= tab.key %>"><%= tab.count %></span><% } %>
-          </button>
-        <% }) %>
+  <% if (errorList.length) { %>
+    <div class="form-alert error">
+      <strong><%= L('errorsTitle') %></strong>
+      <ul class="form-error-list"><% errorList.forEach(function (e) { %><li><%= e.text %></li><% }) %></ul>
+    </div>
+  <% } %>
+
+  <div class="svc-main">
+      <%# One language at a time (shown once admin.js runs; without it both languages stay side by side) %>
+      <div class="edit-lang" role="group" aria-label="<%= L('editingLang') %>" data-lang-switch hidden>
+        <span class="edit-lang-label" aria-hidden="true"><%= L('editingLang') %>:</span>
+        <button type="button" class="edit-lang-btn" data-edit-lang="vi" aria-pressed="true"><span class="lang-pill">VI</span> <%= L('langVi') %></button>
+        <button type="button" class="edit-lang-btn" data-edit-lang="en" aria-pressed="false"><span class="lang-pill">EN</span> <%= L('langEn') %></button>
+      </div>
+      <p class="lang-note" data-lang="en"><%= L('enFallbackNote') %></p>
+
+      <div class="svc-outline" data-svc-outline>
+        <%# 1. Thông tin chính: name, short introduction, description %>
+        <%- partStart('content') %>
+          <%- pair('title', 'title', (lang) => service['title' + lang], { required: true }) %>
+          <%- pair('summary', 'summary', (lang) => service['summary' + lang]) %>
+          <div class="form-group" data-lang="vi">
+            <label for="f-bodyVi"><%= L('bodyVi') %></label>
+            <textarea class="form-control" id="f-bodyVi" name="bodyVi" rows="10"><%= service.bodyVi || '' %></textarea>
+            <%- include('partials/plain-text-hint') %>
+          </div>
+          <div class="form-group" data-lang="en">
+            <label for="f-bodyEn"><%= L('bodyEn') %></label>
+            <textarea class="form-control" id="f-bodyEn" name="bodyEn" rows="10"><%= service.bodyEn || '' %></textarea>
+            <%- include('partials/plain-text-hint') %>
+          </div>
+        <%- partEnd() %>
+
+        <%# 2. Ảnh: the page's main picture, its English version (English view only), the picture on the cards %>
+        <%- partStart('pictures') %>
+          <% [['heroImage', null], ['heroImageEn', 'en'], ['cardImage', null]].forEach(function (pic) { const name = pic[0]; %>
+            <div class="form-group" data-service-picture="<%= name %>"<% if (pic[1]) { %> data-lang="<%= pic[1] %>"<% } %>>
+              <label for="pic-<%= name %>"><%= L(name) %></label>
+              <p class="form-hint"><%= L(name + 'Hint') %></p>
+              <% if (service[name]) { %>
+                <div class="media-thumb" style="margin-bottom:10px;">
+                  <img src="<%= service[name] %>" alt="">
+                  <label><input type="checkbox" name="remove_<%= name %>" value="1"> <%= L('removePicture') %></label>
+                </div>
+              <% } %>
+              <input class="form-control" type="file" id="pic-<%= name %>" name="<%= name %>" accept="image/*">
+            </div>
+          <% }) %>
+        <%- partEnd() %>
+
+        <%# 3. Chương trình: programmes in tabs, each with its own photos %>
+        <%- partStart('modules') %>
+          <input type="hidden" name="modulesPosted" value="1">
+          <%- blockTitle('modulesTitle', t('services.modulesTitle')) %>
+          <%- rowList('module', service.modules, 'moduleRows', 'addModule') %>
+        <%- partEnd() %>
+
+        <%# 4. Thẻ nội dung: coloured cards, each a title with a ticked list %>
+        <%- partStart('cards') %>
+          <input type="hidden" name="cardsPosted" value="1">
+          <%- blockTitle('cardsTitle', t('services.cardsTitle')) %>
+          <%- rowList('card', service.cards, 'cardRows', 'addCard') %>
+        <%- partEnd() %>
+
+        <%# 5. Quy trình: numbered steps %>
+        <%- partStart('steps') %>
+          <%- blockTitle('stepsTitle', t('services.stepsTitle')) %>
+          <%- rowList('step', service.steps, 'stepRows', 'addStep') %>
+        <%- partEnd() %>
+
+        <%# 6. Gói dịch vụ, 7. Hỏi đáp %>
+        <%- partStart('packages') %>
+          <%- rowList('package', service.packages, 'packageRows', 'addPackage') %>
+        <%- partEnd() %>
+        <%- partStart('faqs') %>
+          <%- rowList('faq', service.faqs, 'faqRows', 'addFaq') %>
+        <%- partEnd() %>
+
+        <%# 8. Ảnh & nhận xét: a photo gallery and customer testimonials %>
+        <%- partStart('media') %>
+          <h3 class="svc-sub"><%= L('galleryTitle') %></h3>
+          <% if ((service.gallery || []).length) { %>
+            <div class="media-thumb-list" style="margin-bottom:12px;" data-photo-sort>
+              <% service.gallery.forEach(function (img) { %>
+                <div class="media-thumb" tabindex="0" aria-label="<%= t('admin.common.photoMove') %>">
+                  <input type="hidden" name="galleryOrder" value="<%= img %>">
+                  <img src="<%= img %>" alt="" draggable="false">
+                  <label><input type="checkbox" name="removeGallery" value="<%= img %>"> <%= t('admin.common.remove') %></label>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+          <div class="form-group">
+            <label for="f-gallery"><%= L('galleryAdd') %></label>
+            <input class="form-control" type="file" id="f-gallery" name="gallery" accept="image/*" multiple>
+          </div>
+          <h3 class="svc-sub"><%= L('testimonialsTitle') %></h3>
+          <%- rowList('testimonial', service.testimonials, 'testimonialRows', 'addTestimonial') %>
+        <%- partEnd() %>
+
+        <%# 9. Biểu mẫu yêu cầu: the extra questions on the request form %>
+        <%- partStart('form') %>
+          <%- rowList('question', service.questions, 'questionRows', 'addQuestion') %>
+        <%- partEnd() %>
       </div>
 
-      <%# ---- Main content (the fields that existed before) ---- %>
-      <section class="admin-tab-panel" role="tabpanel" id="panel-content" data-panel="content" aria-labelledby="tab-content">
-        <div class="form-row">
-          <div class="form-group">
-            <label><%= L('titleVi') %></label>
-            <input class="form-control" name="titleVi" value="<%= service.titleVi || '' %>" required>
-          </div>
-          <div class="form-group">
-            <label><%= L('titleEn') %></label>
-            <input class="form-control" name="titleEn" value="<%= service.titleEn || '' %>">
-          </div>
+      <%# The parts not shown yet; picking one shows it, opens it and starts its first row %>
+      <div class="add-part" data-add-part-wrap<%= PARTS.some((p) => !p.shown) ? '' : ' hidden' %>>
+        <button type="button" class="btn btn-ghost" data-add-part-toggle aria-expanded="false" aria-controls="addPartMenu">+ <%= L('addPart') %></button>
+        <div class="add-part-menu" id="addPartMenu" hidden>
+          <% PARTS.filter((p) => !p.always).forEach(function (p) { %>
+            <button type="button" class="add-part-option" data-add-part="<%= p.key %>"<%= p.shown ? ' hidden' : '' %>>
+              <strong><%= L('parts.' + p.key + '.name') %></strong>
+              <span><%= L('parts.' + p.key + '.hint') %></span>
+            </button>
+          <% }) %>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label><%= L('summaryVi') %></label>
-            <input class="form-control" name="summaryVi" value="<%= service.summaryVi || '' %>">
-          </div>
-          <div class="form-group">
-            <label><%= L('summaryEn') %></label>
-            <input class="form-control" name="summaryEn" value="<%= service.summaryEn || '' %>">
-          </div>
-        </div>
-        <div class="form-group">
-          <label><%= L('bodyVi') %></label>
-          <textarea class="form-control" name="bodyVi" rows="10"><%= service.bodyVi || '' %></textarea>
-          <%- include('partials/plain-text-hint') %>
-        </div>
-        <div class="form-group">
-          <label><%= L('bodyEn') %></label>
-          <textarea class="form-control" name="bodyEn" rows="10"><%= service.bodyEn || '' %></textarea>
-          <%- include('partials/plain-text-hint') %>
-        </div>
-        <%# Three pictures: the page's main picture, its English version, and the picture on the Dịch vụ / Trang chủ cards %>
-        <% ['heroImage', 'heroImageEn', 'cardImage'].forEach(function (name) { %>
-          <div class="form-group" data-service-picture="<%= name %>">
-            <label for="pic-<%= name %>"><%= L(name) %></label>
-            <p class="form-hint"><%= L(name + 'Hint') %></p>
-            <% if (service[name]) { %>
-              <div class="media-thumb" style="margin-bottom:10px;">
-                <img src="<%= service[name] %>" alt="">
-                <label><input type="checkbox" name="remove_<%= name %>" value="1"> <%= L('removePicture') %></label>
-              </div>
-            <% } %>
-            <input class="form-control" type="file" id="pic-<%= name %>" name="<%= name %>" accept="image/*">
-          </div>
-        <% }) %>
-      </section>
-
-      <%# ---- "Chương trình": the service's programmes, shown as tabs on the page, each with its own photos ---- %>
-      <section class="admin-tab-panel" role="tabpanel" id="panel-modules" data-panel="modules" aria-labelledby="tab-modules">
-        <p class="admin-hint"><%- include('partials/icon', { name: 'bell', size: 16 }) %><span><%= L('hintModules') %></span></p>
-        <input type="hidden" name="modulesPosted" value="1">
-        <div class="form-row">
-          <div class="form-group"><label for="modulesTitleVi"><%= L('blockTitleVi') %></label><input class="form-control" id="modulesTitleVi" name="modulesTitleVi" value="<%= service.modulesTitleVi || '' %>" placeholder="<%= t('services.modulesTitle') %>"></div>
-          <div class="form-group"><label for="modulesTitleEn"><%= L('blockTitleEn') %></label><input class="form-control" id="modulesTitleEn" name="modulesTitleEn" value="<%= service.modulesTitleEn || '' %>"></div>
-        </div>
-        <p class="form-hint" style="margin-top:-10px;"><%= L('blockTitleHint', { name: t('services.modulesTitle') }) %></p>
-        <div class="row-list" id="moduleRows" data-row-list="modules">
-          <% (service.modules || []).forEach(function (item) { %><%- include('partials/service-row', { kind: 'module', item: item }) %><% }) %>
-        </div>
-        <template id="tpl-module"><%- include('partials/service-row', { kind: 'module', item: {} }) %></template>
-        <button type="button" class="btn btn-ghost btn-sm" data-add-row="tpl-module" data-target="moduleRows">+ <%= L('addModule') %></button>
-      </section>
-
-      <%# ---- "Thẻ nội dung": a heading and coloured cards, each a title with a ticked list ---- %>
-      <section class="admin-tab-panel" role="tabpanel" id="panel-cards" data-panel="cards" aria-labelledby="tab-cards">
-        <p class="admin-hint"><%- include('partials/icon', { name: 'bell', size: 16 }) %><span><%= L('hintCards') %></span></p>
-        <input type="hidden" name="cardsPosted" value="1">
-        <div class="form-row">
-          <div class="form-group"><label for="cardsTitleVi"><%= L('blockTitleVi') %></label><input class="form-control" id="cardsTitleVi" name="cardsTitleVi" value="<%= service.cardsTitleVi || '' %>" placeholder="<%= t('services.cardsTitle') %>"></div>
-          <div class="form-group"><label for="cardsTitleEn"><%= L('blockTitleEn') %></label><input class="form-control" id="cardsTitleEn" name="cardsTitleEn" value="<%= service.cardsTitleEn || '' %>"></div>
-        </div>
-        <div class="row-list" id="cardRows" data-row-list="cards">
-          <% (service.cards || []).forEach(function (item) { %><%- include('partials/service-row', { kind: 'card', item: item }) %><% }) %>
-        </div>
-        <template id="tpl-card"><%- include('partials/service-row', { kind: 'card', item: {} }) %></template>
-        <button type="button" class="btn btn-ghost btn-sm" data-add-row="tpl-card" data-target="cardRows">+ <%= L('addCard') %></button>
-      </section>
-
-      <%# ---- Repeatable sections ---- %>
-      <% [
-        { tab: 'steps', hint: 'hintSteps', list: rowList('step', service.steps, 'stepRows'), add: 'addStep', heading: 'stepsTitle', headingDefault: t('services.stepsTitle') },
-        { tab: 'packages', hint: 'hintPackages', list: rowList('package', service.packages, 'packageRows'), add: 'addPackage' },
-        { tab: 'faqs', hint: 'hintFaqs', list: rowList('faq', service.faqs, 'faqRows'), add: 'addFaq' },
-      ].forEach(function (panel) { %>
-        <section class="admin-tab-panel" role="tabpanel" id="panel-<%= panel.tab %>" data-panel="<%= panel.tab %>" aria-labelledby="tab-<%= panel.tab %>">
-          <p class="admin-hint"><%- include('partials/icon', { name: 'bell', size: 16 }) %><span><%= L(panel.hint) %></span></p>
-          <% if (panel.heading) { %>
-            <div class="form-row">
-              <div class="form-group"><label for="<%= panel.heading %>Vi"><%= L('blockTitleVi') %></label><input class="form-control" id="<%= panel.heading %>Vi" name="<%= panel.heading %>Vi" value="<%= service[panel.heading + 'Vi'] || '' %>" placeholder="<%= panel.headingDefault %>"></div>
-              <div class="form-group"><label for="<%= panel.heading %>En"><%= L('blockTitleEn') %></label><input class="form-control" id="<%= panel.heading %>En" name="<%= panel.heading %>En" value="<%= service[panel.heading + 'En'] || '' %>"></div>
-            </div>
-            <p class="form-hint" style="margin-top:-10px;"><%= L('blockTitleHint', { name: panel.headingDefault }) %></p>
-          <% } %>
-          <div class="row-list" id="<%= panel.list.id %>" data-row-list="<%= panel.tab %>">
-            <% panel.list.items.forEach(function (item) { %><%- include('partials/service-row', { kind: panel.list.kind, item: item }) %><% }) %>
-          </div>
-          <template id="tpl-<%= panel.list.kind %>"><%- include('partials/service-row', { kind: panel.list.kind, item: {} }) %></template>
-          <button type="button" class="btn btn-ghost btn-sm" data-add-row="tpl-<%= panel.list.kind %>" data-target="<%= panel.list.id %>">+ <%= L(panel.add) %></button>
-        </section>
-      <% }) %>
-
-      <%# ---- Photos and testimonials ---- %>
-      <section class="admin-tab-panel" role="tabpanel" id="panel-media" data-panel="media" aria-labelledby="tab-media">
-        <h2 class="admin-panel-title"><%= L('galleryTitle') %></h2>
-        <p class="admin-hint"><%- include('partials/icon', { name: 'bell', size: 16 }) %><span><%= L('hintGallery') %></span></p>
-        <% if ((service.gallery || []).length) { %>
-          <div class="media-thumb-list" style="margin-bottom:12px;" data-photo-sort>
-            <% service.gallery.forEach(function (img) { %>
-              <div class="media-thumb" tabindex="0" aria-label="<%= t('admin.common.photoMove') %>">
-                <input type="hidden" name="galleryOrder" value="<%= img %>">
-                <img src="<%= img %>" alt="" draggable="false">
-                <label><input type="checkbox" name="removeGallery" value="<%= img %>"> <%= t('admin.common.remove') %></label>
-              </div>
-            <% }) %>
-          </div>
-        <% } %>
-        <div class="form-group">
-          <label><%= L('galleryAdd') %></label>
-          <input class="form-control" type="file" name="gallery" accept="image/*" multiple>
-        </div>
-
-        <h2 class="admin-panel-title"><%= L('testimonialsTitle') %></h2>
-        <p class="admin-hint"><%- include('partials/icon', { name: 'bell', size: 16 }) %><span><%= L('hintTestimonials') %></span></p>
-        <div class="row-list" id="testimonialRows" data-row-list="media">
-          <% (service.testimonials || []).forEach(function (item) { %><%- include('partials/service-row', { kind: 'testimonial', item: item }) %><% }) %>
-        </div>
-        <template id="tpl-testimonial"><%- include('partials/service-row', { kind: 'testimonial', item: {} }) %></template>
-        <button type="button" class="btn btn-ghost btn-sm" data-add-row="tpl-testimonial" data-target="testimonialRows">+ <%= L('addTestimonial') %></button>
-      </section>
-
-      <%# ---- Request form questions ---- %>
-      <section class="admin-tab-panel" role="tabpanel" id="panel-form" data-panel="form" aria-labelledby="tab-form">
-        <p class="admin-hint"><%- include('partials/icon', { name: 'bell', size: 16 }) %><span><%= L('hintForm') %></span></p>
-        <div class="row-list" id="questionRows" data-row-list="form">
-          <% (service.questions || []).forEach(function (item) { %><%- include('partials/service-row', { kind: 'question', item: item }) %><% }) %>
-        </div>
-        <template id="tpl-question"><%- include('partials/service-row', { kind: 'question', item: {} }) %></template>
-        <button type="button" class="btn btn-ghost btn-sm" data-add-row="tpl-question" data-target="questionRows">+ <%= L('addQuestion') %></button>
-      </section>
-    </div>
-
-    <aside class="sticky-aside">
-      <button type="submit" class="btn btn-primary btn-block"><%= t('admin.common.save') %></button>
-      <p class="form-hint" style="text-align:center;"><%= L('saveHint') %></p>
-    </aside>
+      </div>
   </div>
 </form>
 

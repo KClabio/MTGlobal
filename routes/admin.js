@@ -35,7 +35,7 @@ const SolutionPage = require('../models/SolutionPage');
 const { getSolutionPage, resetSolutionPage, TITLE_KEYS: SOLUTION_TITLE_KEYS, SLUGS: SOLUTION_SLUGS } = require('../lib/solution-pages');
 const { parseSolutionPageForm } = require('../lib/solution-page-form');
 const { BANNERS } = require('../lib/banners');
-const { DEFAULT_HOME_HERO } = require('../lib/home-domains');
+const { DEFAULT_HOME_HERO, SERVICE_ART } = require('../lib/home-domains');
 const { partSlug, groupEquipmentByPart } = require('../lib/equipment-parts');
 const { LEVELS: PROJECT_LEVELS, projectLevel } = require('../lib/project-levels');
 const { HELP_GROUPS, HELP_GROUP_KEYS, getHelpItems, groupHelpItems } = require('../lib/help-topics');
@@ -68,6 +68,16 @@ router.use(async (req, res, next) => {
   if (req.method === 'GET') {
     try { res.locals.unseenErrors = await errorLog.unseenCount(); } catch (err) { /* the page still opens */ }
   }
+  next();
+});
+// The menu's "Dịch vụ" group: one link per service, in the admin's order (views/admin/partials/head.ejs). Also on POST:
+// a refused save shows the form, menu included. Without services (or if they can't be read) the menu links the list.
+router.use(async (req, res, next) => {
+  res.locals.adminServices = [];
+  try {
+    const services = await Service.find().sort({ order: 1, _id: 1 }).select('slug titleVi titleEn').lean();
+    res.locals.adminServices = services.map((s) => ({ ...s, icon: (SERVICE_ART[s.slug] || {}).icon || 'briefcase' }));
+  } catch (err) { /* the page still opens */ }
   next();
 });
 // Where to go back to after an action: the referring admin page on this site, never an outside URL

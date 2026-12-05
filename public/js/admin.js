@@ -622,29 +622,215 @@
   document.querySelectorAll('[data-photo-sort]').forEach(function (list) { makePhotoSortable(list); });
 
   // ---- Service editor: tabs, numbered/draggable item cards, checkboxes inside repeatable rows ----
+  // The service editor is one outline of the page's parts (views/admin/service-form.ejs): a part is one line, "Sửa"
+  // opens it; its rows (programmes, cards, steps…) fold to one line too. Parts a service doesn't use stay hidden until
+  // "+ Thêm phần". "Đang sửa: Tiếng Việt | English" shows one language's boxes at a time; every box is always sent.
   document.querySelectorAll('[data-service-form]').forEach(function (form) {
-    initTabs(form);
+    var parts = Array.prototype.slice.call(form.querySelectorAll('[data-svc-part]'));
+    function setText(el, text) { if (el && el.textContent !== String(text)) el.textContent = text; }
+    function fill(tpl, n) { return String(tpl || '').replace('{n}', n); }
+    function shown(el) { return !!el && el.offsetParent !== null; }
 
-    // Number the cards ("Bước 1, 2…") and keep each tab's count in step with what's on screen.
-    // Text is only written when it changes, so these updates don't wake the observer again.
-    function setText(el, text) { if (el.textContent !== String(text)) el.textContent = text; }
+    // ---- One language at a time, remembered in this browser ----
+    var LANG_KEY = 'mtg-admin-edit-lang';
+    var langSwitch = form.querySelector('[data-lang-switch]');
+    function setLang(lang) {
+      form.setAttribute('data-lang-view', lang);
+      if (langSwitch) langSwitch.querySelectorAll('[data-edit-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-edit-lang') === lang ? 'true' : 'false'); });
+      try { localStorage.setItem(LANG_KEY, lang); } catch (err) { /* private mode: not remembered */ }
+    }
+    if (langSwitch) {
+      var savedLang = null;
+      try { savedLang = localStorage.getItem(LANG_KEY); } catch (err) { /* not remembered */ }
+      langSwitch.hidden = false;
+      setLang(savedLang === 'en' ? 'en' : 'vi');
+      langSwitch.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-edit-lang]');
+        if (b) setLang(b.getAttribute('data-edit-lang'));
+      });
+    }
+
+    // ---- Parts and rows open and close ----
+    function openPart(part, open, animate) {
+      var body = part.querySelector('.svc-part-body');
+      if (open === undefined) open = body.hidden;
+      part.classList.toggle('is-open', open);
+      part.querySelectorAll(':scope > .ps-head [data-svc-toggle]').forEach(function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+      if (animate) slideTo(body, open); else body.hidden = !open;
+    }
+    var rowSeq = 0;
+    function openRow(row, open, animate) {
+      var body = row.querySelector('[data-row-body]');
+      if (open === undefined) open = body.hidden;
+      row.classList.toggle('is-open', open);
+      row.querySelectorAll(':scope > .row-card-head [data-row-toggle]').forEach(function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+      if (animate) slideTo(body, open); else body.hidden = !open;
+    }
+    function prepRow(row, open) {
+      var body = row.querySelector('[data-row-body]');
+      if (!body.id) body.id = 'svc-row-' + (++rowSeq);
+      row.querySelectorAll(':scope > .row-card-head [data-row-toggle]').forEach(function (b) { b.setAttribute('aria-controls', body.id); });
+      openRow(row, open, false);
+    }
+    // Saved rows start closed, except in a part with an error (a refused save shows what to fix)
+    form.querySelectorAll('[data-row-list] > [data-row]').forEach(function (row) {
+      var part = row.closest('[data-svc-part]');
+      prepRow(row, !!(part && part.classList.contains('has-error')));
+    });
+    form.addEventListener('click', function (e) {
+      var partToggle = e.target.closest('[data-svc-toggle]');
+      if (partToggle) { openPart(partToggle.closest('[data-svc-part]'), undefined, true); return; }
+      var rowToggle = e.target.closest('[data-row-toggle]');
+      if (rowToggle) openRow(rowToggle.closest('[data-row]'), undefined, true);
+    });
+
+    // ---- Each line's summary: numbers, a row's title as typed, counts, the EN flag ----
+    function photosIn(scope, own) {
+      return Array.prototype.filter.call(scope.querySelectorAll('.media-thumb'), function (t) {
+        if (own && t.closest('[data-row]')) return false; // a part's own photos (the gallery), not its programmes'
+        var box = t.querySelector('input[type="checkbox"]');
+        return !(box && box.checked); // ticked "Xóa": no longer counted
+      }).length;
+    }
+    // A Vietnamese box filled while its English twin (same name, ending "En") is empty
+    function enMissing(scope, ownOnly) {
+      return Array.prototype.some.call(scope.querySelectorAll('[data-lang="vi"] input[name$="Vi"], [data-lang="vi"] textarea[name$="Vi"]'), function (vi) {
+        if (ownOnly && vi.closest('[data-row]')) return false;
+        var holder = vi.closest('[data-row]') || scope;
+        var en = holder.querySelector('[name="' + vi.name.replace(/Vi$/, 'En') + '"]');
+        return vi.value.trim() && en && !en.value.trim();
+      });
+    }
     function refresh() {
       form.querySelectorAll('[data-row-list]').forEach(function (list) {
         Array.prototype.forEach.call(list.querySelectorAll(':scope > [data-row]'), function (row, i) {
-          var num = row.querySelector('[data-row-num]');
-          if (num) setText(num, i + 1);
+          setText(row.querySelector('[data-row-num]'), i + 1);
+          var name = row.querySelector('[data-row-name]');
+          // A short name (a programme's tab name) tells similar titles apart, so it wins when filled
+          var text = ['[data-row-short]', '[data-row-title]', '[data-row-short-en]', '[data-row-title-en]'].map(function (sel) {
+            var box = row.querySelector(sel);
+            return box ? box.value.trim() : '';
+          }).filter(Boolean)[0] || '';
+          text = text.replace(/\s+/g, ' ');
+          setText(name, text || name.getAttribute('data-empty-label'));
+          name.classList.toggle('is-empty', !text);
+          var meta = row.querySelector('[data-row-meta]');
+          var photos = photosIn(row);
+          setText(meta, row.getAttribute('data-kind') === 'module' ? fill(meta.getAttribute('data-meta-photos'), photos) : '');
+          row.querySelector('[data-flag-en]').hidden = !enMissing(row);
         });
       });
-      form.querySelectorAll('[data-tab-count]').forEach(function (badge) {
-        var panel = form.querySelector('[data-panel="' + badge.getAttribute('data-tab-count') + '"]');
-        // Rows, plus the panel's own photos (the gallery); a programme's photos sit inside its row and don't count
-        setText(badge, panel.querySelectorAll('[data-row]').length + panel.querySelectorAll('.media-thumb:not([data-row] .media-thumb)').length);
+      var n = 0;
+      parts.forEach(function (part) {
+        if (!part.hidden) setText(part.querySelector('[data-part-num]'), ++n);
+        var meta = part.querySelector('[data-part-meta]');
+        var rowsTpl = part.getAttribute('data-meta-rows');
+        var photosTpl = part.getAttribute('data-meta-photos');
+        if (rowsTpl || photosTpl) {
+          var bits = [];
+          var rows = part.querySelectorAll('[data-row-list] > [data-row]').length;
+          var photos = photosIn(part, part.getAttribute('data-svc-part') === 'media');
+          if (rowsTpl && (rows || !photosTpl)) bits.push(fill(rowsTpl, rows));
+          if (photosTpl && (photos || !rowsTpl)) bits.push(fill(photosTpl, photos));
+          setText(meta, bits.join(' · '));
+        }
+        part.querySelector('[data-flag-en]').hidden = !enMissing(part);
       });
     }
+    var pending = false;
+    function soon() { if (pending) return; pending = true; requestAnimationFrame(function () { pending = false; refresh(); }); }
     refresh();
-    // Only card lists change shape (add / remove / drag), so watch just those
-    var observer = new MutationObserver(refresh);
+    form.addEventListener('input', soon);
+    form.addEventListener('change', soon);
+    // Rows added, removed or moved: number them again; a new row gets its id, opens, and its first box on screen is focused
+    var observer = new MutationObserver(function (records) {
+      records.forEach(function (r) {
+        Array.prototype.forEach.call(r.addedNodes, function (node) {
+          if (node.nodeType !== 1 || !node.matches('[data-row]') || node.querySelector('[data-row-body]').id) return;
+          prepRow(node, true);
+          var first = Array.prototype.filter.call(node.querySelectorAll('[data-row-body] input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]), [data-row-body] textarea'), shown)[0];
+          if (first) first.focus();
+        });
+      });
+      markDirty();
+      soon();
+    });
     form.querySelectorAll('[data-row-list]').forEach(function (list) { observer.observe(list, { childList: true }); });
+
+    // ---- The bar pinned to the top: Save, and whether there are changes not saved yet ----
+    var bar = form.querySelector('[data-svc-bar]');
+    var unsavedNote = form.querySelector('[data-unsaved]');
+    var cleanNote = form.querySelector('[data-when-clean]');
+    var dirty = false;
+    var sending = false;
+    function markDirty() {
+      if (dirty) return;
+      dirty = true;
+      if (unsavedNote) unsavedNote.hidden = false;
+      if (cleanNote) cleanNote.hidden = true;
+      if (bar) bar.classList.add('is-dirty');
+    }
+    // After a refused save the boxes show what was typed, which isn't saved yet
+    if (form.hasAttribute('data-start-dirty')) markDirty();
+    form.addEventListener('input', markDirty);
+    form.addEventListener('change', markDirty);
+    // Photos put in a new order by drag or by the keyboard
+    form.querySelectorAll('[data-photo-sort]').forEach(function (list) { new MutationObserver(markDirty).observe(list, { childList: true }); });
+    form.addEventListener('submit', function () { sending = true; });
+    window.addEventListener('beforeunload', function (e) {
+      if (!dirty || sending) return;
+      e.preventDefault();
+      e.returnValue = I18N.leave || '';
+    });
+    // Its height keeps focused boxes and opened parts from landing under it (scroll-padding-top in admin.css)
+    if (bar) {
+      var setBarHeight = function () { document.documentElement.style.setProperty('--svc-bar-h', Math.ceil(bar.getBoundingClientRect().height) + 'px'); };
+      setBarHeight();
+      if (window.ResizeObserver) new ResizeObserver(setBarHeight).observe(bar);
+      // A shadow under it once the page has moved under it
+      var setScrolled = function () { bar.classList.toggle('is-stuck', window.scrollY > 4); };
+      setScrolled();
+      window.addEventListener('scroll', setScrolled, { passive: true });
+    }
+
+    // ---- "+ Thêm phần": show a part the service doesn't use yet ----
+    var addWrap = form.querySelector('[data-add-part-wrap]');
+    if (addWrap) {
+      var menuBtn = addWrap.querySelector('[data-add-part-toggle]');
+      var menu = addWrap.querySelector('.add-part-menu');
+      var setMenu = function (open) { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+      menuBtn.addEventListener('click', function () { setMenu(menu.hidden); if (!menu.hidden) { var o = menu.querySelector('[data-add-part]:not([hidden])'); if (o) o.focus(); } });
+      menu.addEventListener('click', function (e) {
+        var option = e.target.closest('[data-add-part]');
+        if (!option) return;
+        var part = form.querySelector('[data-svc-part="' + option.getAttribute('data-add-part') + '"]');
+        option.hidden = true;
+        setMenu(false);
+        part.hidden = false;
+        addWrap.hidden = !menu.querySelector('[data-add-part]:not([hidden])');
+        openPart(part, true, false);
+        refresh();
+        part.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        // A part of rows starts with one empty row, ready to type in
+        var addRow = part.querySelector('[data-add-row]');
+        if (addRow && !part.querySelector('[data-row-list] > [data-row]')) addRow.click();
+        else if (!addRow) { var f = Array.prototype.filter.call(part.querySelectorAll('input:not([type="hidden"]), textarea'), shown)[0]; if (f) f.focus(); }
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+      document.addEventListener('click', function (e) { if (!menu.hidden && !addWrap.contains(e.target)) setMenu(false); });
+    }
+
+    // A box the browser refuses (a required box left empty) may sit in a closed part or row, or in the other
+    // language: show it so the browser can point at it
+    form.addEventListener('invalid', function (e) {
+      var box = e.target;
+      var group = box.closest('[data-lang]');
+      if (group && form.getAttribute('data-lang-view') && form.getAttribute('data-lang-view') !== group.getAttribute('data-lang')) setLang(group.getAttribute('data-lang'));
+      var row = box.closest('[data-row]');
+      if (row) openRow(row, true, false);
+      var part = box.closest('[data-svc-part]');
+      if (part) { part.hidden = false; openPart(part, true, false); }
+    }, true);
 
     // Cards reorder by drag, or by the ↑ / ↓ buttons in their head (a tap or the keyboard); the order is saved with the form
     form.addEventListener('click', function (e) {

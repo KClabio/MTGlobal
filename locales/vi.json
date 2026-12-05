@@ -490,7 +490,7 @@
       "errTitle": "Tiêu đề (Tiếng Việt) là bắt buộc.",
       "viewPage": "Xem trang",
       "errorsTitle": "Chưa lưu được — vui lòng sửa:",
-      "saveHint": "Lưu toàn bộ các thẻ cùng lúc.",
+      "saveHint": "Lưu toàn bộ các phần cùng lúc.",
       "tabContent": "Nội dung",
       "tabSteps": "Quy trình",
       "tabPackages": "Gói dịch vụ",
@@ -591,7 +591,60 @@
       "countModules": "{n} chương trình",
       "errModuleTitle": "Chương trình {n}: cần có tiêu đề.",
       "errTooManyModules": "Tối đa {max} chương trình.",
-      "errTooManyModulePhotos": "Chương trình {n}: tối đa {max} ảnh."
+      "errTooManyModulePhotos": "Chương trình {n}: tối đa {max} ảnh.",
+      "allServices": "Tất cả dịch vụ",
+      "countCards": "{n} thẻ",
+      "enMissing": "Còn ô tiếng Anh để trống",
+      "hasError": "Cần sửa",
+      "edit": "Sửa",
+      "collapse": "Thu gọn",
+      "editPart": "Sửa phần {name}",
+      "editingLang": "Đang sửa",
+      "langVi": "Tiếng Việt",
+      "langEn": "English",
+      "enFallbackNote": "Ô tiếng Anh nào để trống, trang tiếng Anh sẽ dùng nội dung tiếng Việt.",
+      "addPart": "Thêm phần",
+      "rowUntitled": "Chưa có tiêu đề",
+      "parts": {
+        "content": {
+          "name": "Thông tin chính",
+          "hint": "Tên dịch vụ, câu giới thiệu ngắn dưới tên, và bài mô tả ở đầu trang.",
+          "meta": "Tên, giới thiệu, mô tả"
+        },
+        "pictures": {
+          "name": "Ảnh",
+          "hint": "Ảnh lớn ở đầu trang và ảnh trên thẻ của dịch vụ (trang Dịch vụ, Trang chủ)."
+        },
+        "modules": {
+          "name": "Chương trình",
+          "hint": "Các chương trình hiện thành từng thẻ chọn trên trang; mỗi chương trình có mô tả và ảnh riêng."
+        },
+        "cards": {
+          "name": "Thẻ nội dung",
+          "hint": "Các thẻ màu dưới bài mô tả, mỗi thẻ một tiêu đề và một danh sách ngắn."
+        },
+        "steps": {
+          "name": "Quy trình",
+          "hint": "Các bước đánh số, nối nhau bằng một đường dọc trên trang."
+        },
+        "packages": {
+          "name": "Gói dịch vụ",
+          "hint": "Các gói kèm giá và quyền lợi; khách chọn gói ngay trong biểu mẫu."
+        },
+        "faqs": {
+          "name": "Hỏi đáp",
+          "hint": "Câu hỏi khách hay hỏi, kèm câu trả lời."
+        },
+        "media": {
+          "name": "Ảnh & nhận xét",
+          "hint": "Bộ ảnh thực tế và nhận xét của khách hàng, ở cuối trang."
+        },
+        "form": {
+          "name": "Biểu mẫu yêu cầu",
+          "hint": "Các câu hỏi thêm trong biểu mẫu bên phải trang (ngoài họ tên, liên hệ, lời nhắn)."
+        }
+      },
+      "removeRow": "Xoá {name} này"
     },
     "partners": {
       "title": "Đối tác đồng hành",

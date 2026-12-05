@@ -91,6 +91,9 @@ export async function launch({ width = 1280, height = 900, cookies = { theme: 'l
   await send('Page.enable');
   await send('Network.enable');
   await send('Runtime.enable');
+  // "Leave this page? Changes you made may not be saved" (an editor with unsaved changes): answered "Leave", as a
+  // person moving on would; otherwise the next nav() would wait for it forever. Tests count these through b.on().
+  on('Page.javascriptDialogOpening', (p) => { if (p.type === 'beforeunload') send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}); });
 
   const b = {
     send, ev, on, waitEvent, jsErrors, sleep,

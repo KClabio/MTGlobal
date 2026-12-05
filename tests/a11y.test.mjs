@@ -53,6 +53,11 @@ await suite(async (b) => {
         const named = await audit(url);
         check(`${url} (${lang}): every table column has a name (hidden for the action and drag columns)`, named.length === 0, named);
       }
+      // The service editor: an outline of parts and folding rows, with the language switch
+      for (const s of await (await db()).collection('services').find().toArray()) {
+        const found = await audit(`/admin/dich-vu/${s._id}/sua`);
+        check(`service editor "${s.slug}" (${lang}): no accessibility problems`, found.length === 0, found);
+      }
     }
     // Yêu cầu → Xác nhận (the "Xác nhận yêu cầu" button of the staff email), with long, realistic data
     const d = await db();

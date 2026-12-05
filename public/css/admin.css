@@ -313,6 +313,7 @@ body.has-view-fab .page-form-actions { padding-right: 84px; } /* keep Save clear
 .admin-menu-btn:hover, .admin-menu-close:hover { background: var(--mtg-blue-tint); border-color: var(--mtg-blue); color: var(--mtg-blue); }
 .admin-menu-btn:focus-visible, .admin-menu-close:focus-visible { outline: 2px solid var(--mtg-blue); outline-offset: 2px; }
 .admin-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.admin-topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; } /* several buttons beside a page title */
 
 .admin-hint { display: flex; gap: 10px; align-items: flex-start; background: var(--mtg-surface); border: 1px solid var(--mtg-border); border-radius: var(--mtg-radius-sm); padding: 12px 14px; font-size: .86rem; margin-bottom: 18px; }
 .admin-hint .icon { flex: none; margin-top: 2px; color: var(--mtg-blue); }
@@ -604,6 +605,77 @@ tbody.is-filtered .drag-handle:hover { background: transparent; color: var(--mtg
 .form-row > .form-group.question-required [data-mirror-wrap] { grid-row: 2; align-self: center; margin: 0; } /* level with the answer-type dropdown */
 .row-card.sortable-ghost { background: var(--mtg-blue-tint); box-shadow: inset 3px 0 0 var(--mtg-blue-solid); }
 
+/* ---- Service editor: one outline of the page's parts (the Giải pháp look: .page-section / .ps-*), rows that fold to
+   one line, and one language at a time (views/admin/service-form.ejs, public/js/admin.js) ---- */
+.svc-outline { display: grid; gap: 12px; }
+/* A long title kept on one line (with "…") must not widen its column */
+.svc-outline > *, .svc-editor .row-list > * { min-width: 0; }
+.svc-main { max-width: 1100px; } /* the parts use the whole width, up to a length of line that stays readable */
+/* The bar pinned to the top of the window: the title, the way back, the public page, Save, and whether there are
+   changes not saved yet. It runs edge to edge across the main area (its padding is 32px); --svc-bar-h, set by
+   admin.js, keeps focused boxes and opened parts from landing under it */
+.svc-bar { position: sticky; top: 0; z-index: 20; gap: 16px; margin: -32px -32px 20px; padding: 14px 32px 12px; background: var(--mtg-bg-alt);
+  border-bottom: 1px solid transparent; transition: box-shadow calc(200ms * var(--anim)) ease, border-color calc(200ms * var(--anim)) ease; }
+.svc-bar.is-stuck { border-bottom-color: var(--mtg-border); box-shadow: 0 8px 18px -14px rgba(10, 20, 35, .45); }
+.svc-bar-text { flex: 1 1 auto; min-width: 0; }
+.svc-bar h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.5rem; }
+.svc-bar-status { margin: 4px 0 0; min-height: 1.4em; font-size: .88rem; color: var(--mtg-muted); }
+.svc-bar-status [hidden] { display: none; }
+.svc-bar .page-unsaved { margin-right: 0; }
+.svc-bar-actions { flex: none; flex-wrap: nowrap; align-items: center; }
+html:has(.svc-bar) { scroll-padding-top: calc(var(--svc-bar-h, 96px) + 12px); }
+.svc-part .ps-head { padding: 8px 10px; }
+.svc-part .ps-body { padding: 2px 20px 18px; }
+.svc-part-hint { margin: 12px 0 14px; font-size: .88rem; color: var(--mtg-muted); }
+.svc-part .ps-edit [data-when] { display: inline; }
+.svc-part:not(.is-open) .ps-edit [data-when="open"], .svc-part.is-open .ps-edit [data-when="closed"] { display: none; }
+.svc-sub { margin: 18px 0 10px; font-size: .95rem; color: var(--mtg-heading); }
+.svc-sub:first-of-type { margin-top: 4px; }
+.svc-tight { margin-top: -6px; }
+.svc-editor .row-card { padding: 6px 10px; }
+.svc-editor .row-card-head { margin: 0; gap: 6px; }
+.row-summary { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 8px; border: none; border-radius: var(--mtg-radius-sm);
+  background: transparent; color: var(--mtg-ink); font: inherit; text-align: left; cursor: pointer; }
+.row-summary:hover { background: var(--mtg-hover); }
+.row-summary:focus-visible { outline: 2px solid var(--mtg-blue); outline-offset: 1px; }
+.svc-editor .row-card-title { flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--mtg-bg-alt); color: var(--mtg-muted);
+  font-size: .78rem; font-weight: 700; line-height: 24px; text-align: center; } /* the row's number, as a small round badge */
+.row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--mtg-heading); }
+.row-name.is-empty { color: var(--mtg-muted); font-weight: 500; font-style: italic; }
+.row-meta { flex: none; font-size: .82rem; color: var(--mtg-muted); white-space: nowrap; }
+.row-meta:empty { display: none; }
+.row-edit { flex: none; min-width: 76px; justify-content: center; }
+.row-card:not(.is-open) .row-edit [data-when="open"], .row-card.is-open .row-edit [data-when="closed"] { display: none; }
+html:not(.js) .row-edit { display: none; }
+.row-card-body { padding: 10px 8px 4px; border-top: 1px solid var(--mtg-border); margin-top: 6px; }
+.row-card.is-open { border-color: var(--mtg-blue); }
+.row-card-foot { display: flex; justify-content: flex-end; margin: 4px 0 8px; }
+.svc-part.has-error .row-card.is-open { border-color: var(--mtg-error); }
+/* "+ Thêm phần": a short list of the parts not shown yet, each with one line saying what it is */
+.add-part { position: relative; margin-top: 14px; }
+.add-part-menu { position: absolute; z-index: 20; left: 0; top: calc(100% + 6px); width: min(440px, 100%); display: grid; padding: 6px; background: var(--mtg-surface);
+  border: 1px solid var(--mtg-border); border-radius: var(--mtg-radius); box-shadow: var(--mtg-shadow-lg); }
+.add-part-option { display: grid; gap: 2px; padding: 10px 12px; border: none; border-radius: var(--mtg-radius-sm); background: transparent; color: var(--mtg-ink); font: inherit; text-align: left; cursor: pointer; }
+.add-part-option strong { color: var(--mtg-heading); }
+.add-part-option span { font-size: .85rem; color: var(--mtg-muted); }
+.add-part-option:hover, .add-part-option:focus-visible { background: var(--mtg-hover); outline: none; }
+.add-part-option:focus-visible { box-shadow: inset 0 0 0 2px var(--mtg-blue); }
+.add-part-option[hidden] { display: none; }
+/* "Đang sửa: Tiếng Việt | English": the other language's boxes are hidden (still sent with the form) */
+.edit-lang { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
+.edit-lang[hidden] { display: none; }
+.edit-lang-label { font-weight: 600; color: var(--mtg-heading); margin-right: 4px; }
+.edit-lang-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border: 1px solid var(--mtg-border); border-radius: 999px;
+  background: var(--mtg-surface); color: var(--mtg-heading); font: inherit; font-weight: 600; cursor: pointer; }
+.edit-lang-btn:hover { border-color: var(--mtg-blue); }
+.edit-lang-btn:focus-visible { outline: 2px solid var(--mtg-blue); outline-offset: 2px; }
+.edit-lang-btn[aria-pressed="true"] { background: var(--mtg-blue-solid); border-color: var(--mtg-blue-solid); color: #fff; }
+.edit-lang-btn[aria-pressed="true"] .lang-pill { background: rgba(255, 255, 255, .22); color: #fff; }
+.svc-editor[data-lang-view="vi"] [data-lang="en"], .svc-editor[data-lang-view="en"] [data-lang="vi"] { display: none !important; }
+.svc-editor[data-lang-view] .form-row[data-lang-pair] { grid-template-columns: minmax(0, 1fr); }
+.lang-note { margin: -6px 0 14px; padding: 8px 12px; border-radius: var(--mtg-radius-sm); background: var(--mtg-info-tint); color: var(--mtg-info-ink); font-size: .88rem; }
+.svc-editor:not([data-lang-view]) .lang-note { display: none; }
+
 /* ---- Admin: round "view on the website" button, bottom-right ---- */
 .view-fab { position: fixed; right: 24px; bottom: 24px; z-index: 150; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; background: var(--mtg-blue-solid); color: #fff; box-shadow: var(--mtg-shadow-lg); text-decoration: none; transition: transform .15s ease, background .15s ease; }
 .view-fab:hover { background: var(--mtg-blue-dark); transform: translateY(-2px); color: #fff; }
@@ -648,6 +720,7 @@ body:has(.page-form-actions) .admin-toast { bottom: 96px; } /* and above a stick
   html.has-admin-menu { overflow: hidden; }
   .admin-menu-btn, .admin-menu-close { display: inline-flex; }
   .sticky-aside { position: static; }
+  .svc-bar { margin: 0 -16px 16px; padding: 10px 16px; } /* under the ☰ button, which scrolls away as on other pages */
 }
 @media (max-width: 640px) {
   .kpi-grid { grid-template-columns: 1fr; }
@@ -657,6 +730,17 @@ body:has(.page-form-actions) .admin-toast { bottom: 96px; } /* and above a stick
   .chart-tick, .chart-label { font-size: 20px; }
   .hbar-row .hbar-label { grid-column: 1 / -1; }
   .admin-topbar { flex-wrap: wrap; gap: 12px; }
+  /* Service editor bar on a phone: the title on one line, then ←, "Xem trang" and Save on the right; the note only
+     while there are changes not saved */
+  .svc-bar { gap: 8px; }
+  .svc-bar-text { flex-basis: 100%; }
+  .svc-bar h1 { font-size: 1.15rem; }
+  .svc-bar-status { min-height: 0; margin-top: 2px; }
+  .svc-bar:not(.is-dirty) .svc-bar-status { display: none; }
+  .svc-bar-actions { width: 100%; gap: 6px; }
+  .svc-bar-actions [data-svc-save] { margin-left: auto; min-width: 88px; }
+  .svc-bar-actions [data-all-services] { min-width: 44px; padding-inline: 12px; }
+  .svc-bar-long { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 }
 
 /* Giải pháp editor + banner list on small screens */
@@ -670,6 +754,19 @@ body:has(.page-form-actions) .admin-toast { bottom: 96px; } /* and above a stick
   .pi-head { flex-wrap: wrap; }
   .pi-summary { flex-basis: calc(100% - 40px); flex-wrap: wrap; gap: 2px 8px; }
   .pi-title { flex-basis: 100%; }
+  /* Service editor: a part's name stays on one line with its summary below; a row's title gets a line of its own */
+  /* the number, the name with its summary under it, and "Sửa" on one line */
+  .svc-part .ps-head { flex-wrap: nowrap; }
+  .svc-part .ps-summary { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: 2px 10px; padding: 6px 6px; }
+  .svc-part .ps-title { flex-basis: 100%; -webkit-line-clamp: 2; }
+  .svc-part .ps-meta { white-space: normal; }
+  .svc-part .ps-edit, .row-edit { min-width: 0; padding-inline: 12px; white-space: nowrap; }
+  /* a row: grip, arrows and "Sửa" on top; under them the number and the name (two lines at most) with its summary */
+  .svc-editor .row-card-head { flex-wrap: wrap; }
+  .row-edit { margin-left: auto; }
+  .row-summary { order: 5; flex-basis: 100%; gap: 8px; padding: 4px 4px 6px; }
+  .row-name { flex: 1 1 0; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .row-card-body { padding: 8px 2px 4px; }
   .pi-tools { margin-left: auto; }
   .pi-body { padding: 10px 12px 12px; }
   .page-media { grid-template-columns: minmax(0, 1fr) auto; }

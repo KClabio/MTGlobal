@@ -54,10 +54,46 @@ await suite(async (b) => {
   removeLater('articles', { titleVi: { $regex: '^' + MARK } });
 
   await part(b, 'sidebar and access', async () => {
+    // "Dịch vụ": one link per service, in the admin's order (the drag list), like the website's Dịch vụ menu
+    const services = await d.collection('services').find().sort({ order: 1, _id: 1 }).toArray();
+    const svcNames = (lang) => services.map((s) => (lang === 'en' && s.titleEn) || s.titleVi);
     const EXPECTED_NAV = {
-      vi: [[null, ['Tổng quan']], ['Robotics thông minh', ['Sản phẩm robot']], ['Giải pháp', ['Tư vấn, thiết kế & triển khai', 'Thiết bị, học liệu, Robot STEM', 'Workshop trải nghiệm STEM', 'Đào tạo STEM', 'Dự án tham khảo', 'Tập huấn & triển khai']], ['Dịch vụ', ['Dịch vụ']], ['Tin tức', ['Tin tức']], ['Về MTG & Liên hệ', ['Thông tin công ty', 'Đối tác đồng hành', 'Hỗ trợ']], ['Quản lý', ['Yêu cầu tư vấn', 'Người dùng', 'Cài đặt chung', 'Nhật ký lỗi']]],
-      en: [[null, ['Overview']], ['Smart Robotics', ['Robot products']], ['Solutions', ['Consulting, design & deployment', 'Equipment, materials & STEM robots', 'Hands-on STEM workshops', 'STEM training', 'Reference projects', 'Training & rollout']], ['Services', ['Services']], ['News', ['News']], ['About & Contact', ['Company info', 'Partners', 'Help']], ['Management', ['Consultation requests', 'Users', 'General settings', 'Error log']]],
+      vi: [[null, ['Tổng quan']], ['Robotics thông minh', ['Sản phẩm robot']], ['Giải pháp', ['Tư vấn, thiết kế & triển khai', 'Thiết bị, học liệu, Robot STEM', 'Workshop trải nghiệm STEM', 'Đào tạo STEM', 'Dự án tham khảo', 'Tập huấn & triển khai']], ['Dịch vụ', svcNames('vi')], ['Tin tức', ['Tin tức']], ['Về MTG & Liên hệ', ['Thông tin công ty', 'Đối tác đồng hành', 'Hỗ trợ']], ['Quản lý', ['Yêu cầu tư vấn', 'Người dùng', 'Cài đặt chung', 'Nhật ký lỗi']]],
+      en: [[null, ['Overview']], ['Smart Robotics', ['Robot products']], ['Solutions', ['Consulting, design & deployment', 'Equipment, materials & STEM robots', 'Hands-on STEM workshops', 'STEM training', 'Reference projects', 'Training & rollout']], ['Services', svcNames('en')], ['News', ['News']], ['About & Contact', ['Company info', 'Partners', 'Help']], ['Management', ['Consultation requests', 'Users', 'General settings', 'Error log']]],
     };
+    check('the two services are "Tư vấn du học" and "Trải nghiệm STEM, Robotics & AI"', JSON.stringify([...svcNames('vi')].sort()) === JSON.stringify(['Trải nghiệm STEM, Robotics & AI', 'Tư vấn du học']), svcNames('vi'));
+    // Each service link opens that service's editor, highlighted there alone; the editor links back to the list
+    for (const s of services) {
+      const href = `/admin/dich-vu/${s._id}/sua`;
+      const html = await (await adminGet(href)).text();
+      const items = navOf(html).flatMap(([, i]) => i);
+      check(`menu "${s.titleVi}" → its editor, the only link highlighted, with "← Tất cả dịch vụ"`,
+        items.some((i) => i.href === href && i.label === s.titleVi) && JSON.stringify(items.filter((i) => i.active).map((i) => i.href)) === JSON.stringify([href])
+          && /<a class="btn btn-ghost" href="\/admin\/dich-vu" data-all-services><span aria-hidden="true">←<\/span> <span class="svc-bar-long">Tất cả dịch vụ<\/span><\/a>/.test(html), items.filter((i) => i.active));
+    }
+    const listHtml = await (await adminGet('/admin/dich-vu')).text();
+    check('the services list still opens (drag order), with no menu link highlighted, and counts each service\'s programmes',
+      /data-sortable="services"/.test(listHtml) && navOf(listHtml).flatMap(([, i]) => i).every((i) => !i.active) && /\d+ chương trình/.test(listHtml));
+    // A refused save shows the form with the same menu (the menu's services are read on POST too)
+    const tv = services.find((s) => s.slug === 'tu-van-du-hoc');
+    const refused = await fetch(`${BASE}/admin/dich-vu/${tv._id}/sua`, { method: 'POST', body: new URLSearchParams({ titleVi: '' }), headers: { cookie: `connect.sid=${admin.sid}`, origin: BASE }, redirect: 'manual' });
+    const refusedHtml = await refused.text();
+    check('a refused service save (400) still lists both services in the menu', refused.status === 400 && navOf(refusedHtml).find(([g]) => g === 'Dịch vụ')?.[1].length === services.length, refused.status);
+    // Phone width: the ☰ menu slides in with both services, each on one tidy row, and a tap opens the editor
+    await signIn();
+    await b.viewport(390, 844);
+    await nav('/admin');
+    await click('.admin-menu-btn');
+    await sleep(500);
+    const phone = await ev(`(() => { const links = [...document.querySelectorAll('.admin-sidebar a[href^="/admin/dich-vu/"]')];
+      return links.map((a) => { const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), text: a.textContent.trim(), shown: r.width > 0 && r.right <= innerWidth && r.left >= 0 }; }); })()`);
+    check('390 px: the ☰ menu shows both service links inside the screen', phone.length === services.length && phone.every((l) => l.shown), phone);
+    const target = `/admin/dich-vu/${services[services.length - 1]._id}/sua`;
+    const loaded = b.waitLoad(5000);
+    await click(`.admin-sidebar a[href="${target}"]`);
+    await loaded; await sleep(300);
+    check('390 px: tapping a service opens its editor', await ev(`location.pathname`) === target);
+    await b.viewport(1280, 900);
     for (const lang of ['vi', 'en']) {
       const groups = navOf(await (await adminGet(`/admin/trang/workshop?alang=${lang}`)).text());
       const shape = groups.map(([g, items]) => [g, items.map((i) => i.label)]);
@@ -915,8 +951,8 @@ await suite(async (b) => {
       // Start from the program's own content (the page as the fill script leaves it)
       await d.collection('services').updateOne({ _id: id }, { $set: { ...DU_HOC_CONTENT } });
       const form = await (await adminGet(`/admin/dich-vu/${id}/sua`)).text();
-      check('editor: "Thẻ nội dung" tab with a count of 5, and 5 card rows (+ the empty template)',
-        form.includes('id="tab-cards"') && /data-tab-count="cards">5</.test(form) && (form.match(/name="cardTitleVi"/g) || []).length === 6);
+      check('editor: the "Thẻ nội dung" part is shown, and 5 card rows (+ the empty template)',
+        /<section class="page-section svc-part[^"]*" data-svc-part="cards" id="part-cards" data-meta-rows="[^"]*">/.test(form) && (form.match(/name="cardTitleVi"/g) || []).length === 6);
       check('editor: main, English and card picture boxes, each with "Xóa ảnh"', ['heroImage', 'heroImageEn', 'cardImage'].every((n) => form.includes(`name="${n}"`) && form.includes(`name="remove_${n}"`)));
       check('editor: a heading box for the cards and for the steps', ['cardsTitleVi', 'cardsTitleEn', 'stepsTitleVi', 'stepsTitleEn'].every((n) => form.includes(`name="${n}"`)));
 
@@ -1021,8 +1057,8 @@ await suite(async (b) => {
     try {
       await d.collection('services').updateOne({ _id: id }, { $set: { modules: TRAI_NGHIEM_CONTENT.modules, modulesTitleVi: TRAI_NGHIEM_CONTENT.modulesTitleVi, modulesTitleEn: TRAI_NGHIEM_CONTENT.modulesTitleEn } });
       const form = await (await adminGet(`/admin/dich-vu/${id}/sua`)).text();
-      check('editor: "Chương trình" tab with a count of 3, 3 programme rows (+ the empty template)',
-        form.includes('id="tab-modules"') && /data-tab-count="modules">3</.test(form) && (form.match(/name="moduleTitleVi"/g) || []).length === 4);
+      check('editor: the "Chương trình" part is shown, 3 programme rows (+ the empty template)',
+        /data-svc-part="modules" id="part-modules"[^>]*>/.test(form) && !/data-svc-part="modules" id="part-modules"[^>]* hidden>/.test(form) && (form.match(/name="moduleTitleVi"/g) || []).length === 4);
       check('editor: each saved programme has its upload box and its photos in order, with "Xoá"',
         form.includes('name="module__thucong"') && form.includes('name="module__nongnghiep"') && (form.match(/name="moduleImageOrder__nongnghiep"/g) || []).length === farm.images.length
           && form.includes(`name="moduleImageRemove__thucong" value="${craft.images[0]}"`));
@@ -1063,7 +1099,7 @@ await suite(async (b) => {
       s = await get();
       check('a programme without a title → 400 with the reason, nothing saved, the upload deleted', r.status === 400 && errHtml.includes('Chương trình 2: cần có tiêu đề.')
         && s.modules.length === 3 && uploadCount() === mid, { status: r.status, n: s.modules.length, mid, now: uploadCount() });
-      check('… the form shows the typed rows again, without the deleted upload, on the "Chương trình" tab', errHtml.includes('ZZ không tiêu đề') && errHtml.includes('data-open="modules"')
+      check('… the form shows the typed rows again, without the deleted upload, with the "Chương trình" part open and flagged', errHtml.includes('ZZ không tiêu đề') && /class="page-section svc-part is-open has-error" data-svc-part="modules"/.test(errHtml)
         && !/name="moduleImageOrder__zznotitle"/.test(errHtml) && (errHtml.match(/name="moduleImageOrder__nongnghiep"/g) || []).length === 16);
 
       // An upload box no row owns, and a file that isn't a picture
@@ -1079,21 +1115,21 @@ await suite(async (b) => {
       r = await fetch(`${BASE}/admin/dich-vu/${id}/sua`, { method: 'POST', body: fd, redirect: 'manual', headers: { cookie } });
       check('a text file in a programme photo box → 400, nothing saved', r.status === 400 && (await get()).modules[0].images.length === 16, r.status);
 
-      // In the browser: "Thêm chương trình" gives the new row its own id and upload box; the tab count follows
+      // In the browser: "Thêm chương trình" gives the new row its own id and upload box; the part's summary follows
       await d.collection('services').updateOne({ _id: id }, { $set: { modules: TRAI_NGHIEM_CONTENT.modules } });
       await signIn();
       await nav(`/admin/dich-vu/${id}/sua`);
-      await click('#tab-modules');
+      await click('[data-svc-part="modules"] .ps-edit');
       await click('[data-add-row="tpl-module"]');
       await sleep(150);
       const added = await ev(`(() => { const rows = document.querySelectorAll('#moduleRows > [data-row]'); const row = rows[rows.length - 1];
         const uid = row.querySelector('input[name="moduleUid"]').value; const box = row.querySelector('input[type="file"]');
-        return { n: rows.length, uid, box: box.name, count: document.querySelector('[data-tab-count="modules"]').textContent.trim(), num: row.querySelector('[data-row-num]').textContent }; })()`);
-      check('"Thêm chương trình": a 4th row with its own id (module__<id> upload box), tab count 4, numbered 4',
-        added.n === 4 && /^[a-z0-9]{1,16}$/.test(added.uid) && added.box === 'module__' + added.uid && added.count === '4' && added.num === '4', added);
+        return { n: rows.length, uid, box: box.name, count: document.querySelector('[data-svc-part="modules"] [data-part-meta]').textContent.trim(), num: row.querySelector('[data-row-num]').textContent, open: row.classList.contains('is-open'), focused: row.contains(document.activeElement) }; })()`);
+      check('"Thêm chương trình": a 4th row with its own id (module__<id> upload box), open and focused, numbered 4, the part says "4 chương trình · 23 ảnh"',
+        added.n === 4 && /^[a-z0-9]{1,16}$/.test(added.uid) && added.box === 'module__' + added.uid && added.count === '4 chương trình · 23 ảnh' && added.num === '4' && added.open && added.focused, added);
       await b.viewport(390, 844);
       const wide = await ev(`document.documentElement.scrollWidth > innerWidth`);
-      check('390 px: the "Chương trình" tab with its photo rows fits the screen', !wide);
+      check('390 px: the "Chương trình" part with its photo rows fits the screen', !wide);
       await b.viewport(1280, 900);
     } finally {
       await d.collection('services').replaceOne({ _id: id }, service);
@@ -1101,14 +1137,265 @@ await suite(async (b) => {
     }
   });
 
+  await part(b, 'service editor: one outline of parts, rows that fold, one language at a time, "+ Thêm phần"', async () => {
+    const { DU_HOC_CONTENT, TRAI_NGHIEM_CONTENT } = appRequire('./lib/service-content.js');
+    const svcs = d.collection('services');
+    const duHoc = await svcs.findOne({ slug: 'tu-van-du-hoc' });
+    const tn = await svcs.findOne({ slug: 'trai-nghiem-stem' });
+    const outline = () => ev(`[...document.querySelectorAll('[data-svc-part]')].filter((p) => !p.hidden).map((p) => ({
+      key: p.dataset.svcPart, num: p.querySelector('[data-part-num]').textContent, name: p.querySelector('.ps-title').textContent.trim(),
+      meta: p.querySelector('[data-part-meta]').textContent.trim(), open: p.classList.contains('is-open') && !p.querySelector('.svc-part-body').hidden,
+      en: !p.querySelector('[data-flag-en]').hidden }))`);
+    const rowsOf = (key) => ev(`[...document.querySelectorAll('[data-svc-part="${key}"] [data-row-list] > [data-row]')].map((r) => ({
+      name: r.querySelector('[data-row-name]').textContent.trim(), open: !r.querySelector('[data-row-body]').hidden, en: !r.querySelector('[data-flag-en]').hidden }))`);
+    try {
+      await svcs.updateOne({ _id: duHoc._id }, { $set: { ...DU_HOC_CONTENT } });
+      await svcs.updateOne({ _id: tn._id }, { $set: { modules: TRAI_NGHIEM_CONTENT.modules } });
+      await signIn();
+      await ev(`localStorage.removeItem('mtg-admin-edit-lang')`).catch(() => {});
+
+      // Only the parts each service uses, numbered in page order, with short summaries; only "Thông tin chính" open
+      await nav(`/admin/dich-vu/${duHoc._id}/sua`);
+      let o = await outline();
+      check('Tư vấn du học: Thông tin chính, Ảnh, Thẻ nội dung, Quy trình, Biểu mẫu yêu cầu (1–5), with their summaries',
+        o.map((p) => `${p.num} ${p.name}`).join('|') === '1 Thông tin chính|2 Ảnh|3 Thẻ nội dung|4 Quy trình|5 Biểu mẫu yêu cầu'
+          && o.find((p) => p.key === 'cards').meta === '5 thẻ' && o.find((p) => p.key === 'steps').meta === '5 bước' && /^\d+ câu hỏi/.test(o.find((p) => p.key === 'form').meta)
+          && o.filter((p) => p.open).map((p) => p.key).join() === 'content', o);
+      let cards = await rowsOf('cards');
+      check('rows start closed, each line showing its title', cards.length === 5 && cards.every((r) => !r.open) && cards[0].name === 'Hồ sơ học thuật' && cards[4].name === 'Hồ sơ ứng tuyển', cards);
+      await nav(`/admin/dich-vu/${tn._id}/sua`);
+      o = await outline();
+      check('Trải nghiệm STEM: Thông tin chính, Ảnh, Chương trình ("3 chương trình · 23 ảnh"), Biểu mẫu yêu cầu',
+        o.map((p) => p.name).join('|') === 'Thông tin chính|Ảnh|Chương trình|Biểu mẫu yêu cầu' && o[2].meta === '3 chương trình · 23 ảnh', o);
+      const mods = await ev(`[...document.querySelectorAll('#moduleRows > [data-row]')].map((r) => r.querySelector('[data-row-name]').textContent.trim() + ' / ' + r.querySelector('[data-row-meta]').textContent.trim())`);
+      // The titles all start "Trải nghiệm STEM…", so a line shows the programme's short tab name when it has one
+      check('each programme line: its short tab name and its photo count', mods.join('|') === 'Robotics & AI / 0 ảnh|Thủ công – Khoa học – Robotics / 8 ảnh|Nông nghiệp thông minh / 15 ảnh', mods);
+      const noShort = await ev(`(() => { const row = document.querySelector('#moduleRows > [data-row]:first-child'); const tab = row.querySelector('[data-row-short]'); tab.value = ''; tab.dispatchEvent(new Event('input', { bubbles: true }));
+        return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(row.querySelector('[data-row-name]').textContent.trim())))); })()`);
+      check('… and its full title when the short name is empty', noShort === 'Trải nghiệm STEM – Robotics AI', noShort);
+
+      // Opening and closing: a click on "Sửa", Enter on a part's line, a row's "Sửa"; typing renames the row's line
+      await nav(`/admin/dich-vu/${duHoc._id}/sua`);
+      await click('[data-svc-part="cards"] .ps-edit'); await sleep(450);
+      await ev(`document.querySelector('[data-svc-part="steps"] .ps-summary').focus()`);
+      // A real Enter on a button (with its character, as a keyboard sends it), so the browser presses the button
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+      await sleep(450);
+      o = await outline();
+      check('"Sửa" opens a part, Enter on a part\'s line opens it too (aria-expanded follows)', o.find((p) => p.key === 'cards').open && o.find((p) => p.key === 'steps').open
+        && await ev(`document.querySelector('[data-svc-part="steps"] .ps-summary').getAttribute('aria-expanded') === 'true'`), o);
+      await click('#cardRows > [data-row]:first-child .row-edit'); await sleep(450);
+      await ev(`(() => { const f = document.querySelector('#cardRows > [data-row]:first-child input[name="cardTitleVi"]'); f.focus(); f.select(); })()`);
+      await b.type('ZZ Hồ sơ mới');
+      await sleep(150);
+      cards = await rowsOf('cards');
+      check('a row opens with its "Sửa", and its line shows the title as it is typed', cards[0].open && cards[0].name === 'ZZ Hồ sơ mới' && !cards[1].open, cards.slice(0, 2));
+
+      // One language at a time: English hides the Vietnamese boxes (they are still sent), remembered after a reload
+      const langLook = () => ev(`({ view: document.querySelector('[data-service-form]').dataset.langView, vi: !!document.getElementById('f-titleVi').offsetParent, en: !!document.getElementById('f-titleEn').offsetParent,
+        pressed: [...document.querySelectorAll('[data-edit-lang]')].filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => x.dataset.editLang).join(),
+        note: !!document.querySelector('.lang-note').offsetParent, enPic: !!document.querySelector('[data-service-picture="heroImageEn"]').offsetParent })`);
+      let lg = await langLook();
+      check('starts in Vietnamese: only the Vietnamese boxes, no English-only picture', lg.view === 'vi' && lg.vi && !lg.en && lg.pressed === 'vi' && !lg.note, lg);
+      await click('[data-edit-lang="en"]'); await sleep(100);
+      await click('[data-svc-part="pictures"] .ps-edit'); await sleep(450);
+      lg = await langLook();
+      check('"English": only the English boxes, the English picture box and the note about empty English boxes', lg.view === 'en' && !lg.vi && lg.en && lg.pressed === 'en' && lg.note && lg.enPic, lg);
+      // An English box emptied: the EN flag on its row and part
+      await ev(`(() => { const f = document.querySelector('#cardRows > [data-row]:nth-child(2) textarea[name="cardItemsEn"]'); f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      await sleep(150);
+      cards = await rowsOf('cards');
+      o = await outline();
+      check('an empty English box shows "EN" on its row and its part', cards[1].en && !cards[2].en && o.find((p) => p.key === 'cards').en, { row: cards[1], part: o.find((p) => p.key === 'cards') });
+      // Save in English view: the step's English title changes, its Vietnamese one stays (the hidden boxes are sent)
+      await click('[data-svc-part="steps"] [data-row]:first-child .row-edit'); await sleep(400);
+      await ev(`(() => { const f = document.querySelector('#stepRows > [data-row]:first-child input[name="stepTitleEn"]'); f.focus(); f.select(); })()`);
+      await b.type('ZZ Step one');
+      const saved = b.waitLoad(8000);
+      await click('[data-svc-save]');
+      await saved; await sleep(300);
+      const after = await svcs.findOne({ _id: duHoc._id });
+      check('a save in English view keeps the Vietnamese text: step 1 "Đánh giá năng lực" / "ZZ Step one", card 1 renamed',
+        after.steps[0].titleVi === 'Đánh giá năng lực' && after.steps[0].titleEn === 'ZZ Step one' && after.cards[0].titleVi === 'ZZ Hồ sơ mới' && after.cards[1].itemsEn.length === 0 && after.cards[1].itemsVi.length === 4,
+        { step: after.steps[0], card0: after.cards[0].titleVi, card1en: after.cards[1].itemsEn });
+      await nav(`/admin/dich-vu/${duHoc._id}/sua`);
+      lg = await langLook();
+      check('the language choice is remembered after a reload', lg.view === 'en' && lg.pressed === 'en', lg);
+
+      // A required box left empty in the other language: the editor switches back and opens it, nothing is sent
+      await click('[data-edit-lang="vi"]'); await sleep(100);
+      await ev(`(() => { const f = document.getElementById('f-titleVi'); f.value = ''; })()`);
+      await click('[data-svc-part="content"] .ps-edit'); await sleep(450); // closes "Thông tin chính"
+      await click('[data-edit-lang="en"]'); await sleep(100);
+      await click('[data-svc-save]'); await sleep(500);
+      lg = await langLook();
+      const contentOpen = await ev(`!document.querySelector('[data-svc-part="content"] .svc-part-body').hidden && location.pathname`);
+      check('an empty required Vietnamese name while in English view: back to Vietnamese, "Thông tin chính" open, nothing sent', lg.view === 'vi' && lg.vi && contentOpen === `/admin/dich-vu/${duHoc._id}/sua`
+        && (await svcs.findOne({ _id: duHoc._id })).titleVi === duHoc.titleVi, { lg, contentOpen });
+
+      // "+ Thêm phần": the unused parts with a line each; Hỏi đáp shows, opens with one empty question, numbered 6
+      await nav(`/admin/dich-vu/${duHoc._id}/sua`);
+      await click('[data-add-part-toggle]'); await sleep(150);
+      const menu = await ev(`[...document.querySelectorAll('[data-add-part]:not([hidden])')].map((x) => x.querySelector('strong').textContent)`);
+      check('"+ Thêm phần" lists the parts not shown: Chương trình, Gói dịch vụ, Hỏi đáp, Ảnh & nhận xét', menu.join('|') === 'Chương trình|Gói dịch vụ|Hỏi đáp|Ảnh & nhận xét', menu);
+      await click('[data-add-part="faqs"]'); await sleep(500);
+      o = await outline();
+      const faqs = await rowsOf('faqs');
+      const focusIn = await ev(`!!document.activeElement.closest('#faqRows > [data-row]')`);
+      check('picking "Hỏi đáp": the part shows open as number 5 (before the form), with one open, empty question in focus; gone from the list',
+        o.map((p) => p.key).join() === 'content,pictures,cards,steps,faqs,form' && o[4].num === '5' && o[4].open && faqs.length === 1 && faqs[0].open && focusIn
+          && await ev(`document.querySelector('[data-add-part="faqs"]').hidden`), { o: o.map((p) => p.num + p.key), faqs, focusIn });
+
+      // Phone width and dark: nothing wider than the screen; the outline's names readable
+      await b.viewport(390, 844);
+      await b.setCookie('theme', 'dark');
+      await nav(`/admin/dich-vu/${tn._id}/sua`);
+      await click('[data-svc-part="modules"] .ps-edit'); await sleep(450);
+      await click('#moduleRows > [data-row]:nth-child(2) .row-edit'); await sleep(450);
+      const phone = await ev(`(() => { const lum = (c) => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+        const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+        const part = document.querySelector('[data-svc-part="modules"]'); const name = document.querySelector('#moduleRows > [data-row]:nth-child(2) [data-row-name]');
+        return { wide: document.documentElement.scrollWidth > innerWidth, partContrast: ratio(getComputedStyle(part.querySelector('.ps-title')).color, getComputedStyle(part).backgroundColor),
+          rowContrast: ratio(getComputedStyle(name).color, getComputedStyle(name.closest('.row-card')).backgroundColor) }; })()`);
+      check('390 px, dark, a programme open: nothing wider than the screen, names readable (contrast ≥ 4.5)', !phone.wide && phone.partContrast >= 4.5 && phone.rowContrast >= 4.5, phone);
+      await b.shot('admin-service-outline-390-dark', true);
+      await b.setCookie('theme', 'light');
+      await b.viewport(1280, 900);
+      await nav(`/admin/dich-vu/${tn._id}/sua`);
+      await b.shot('admin-service-outline-1280');
+    } finally {
+      await svcs.replaceOne({ _id: duHoc._id }, duHoc);
+      await svcs.replaceOne({ _id: tn._id }, tn);
+      await ev(`localStorage.removeItem('mtg-admin-edit-lang')`).catch(() => {});
+    }
+  });
+
+  await part(b, 'service editor: Save in a bar pinned to the top, "Có thay đổi chưa lưu", nothing hidden under the bar', async () => {
+    const svcs = d.collection('services');
+    const duHoc = await svcs.findOne({ slug: 'tu-van-du-hoc' });
+    const tn = await svcs.findOne({ slug: 'trai-nghiem-stem' });
+    let leaveAsks = 0;
+    b.on('Page.javascriptDialogOpening', (p) => { if (p.type === 'beforeunload') leaveAsks++; });
+    const bar = () => ev(`(() => { const lum = (c) => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const bar = document.querySelector('[data-svc-bar]'), save = bar.querySelector('[data-svc-save]'), h1 = bar.querySelector('h1'), r = bar.getBoundingClientRect(), s = save.getBoundingClientRect();
+      const hit = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2), unsaved = document.querySelector('[data-unsaved]');
+      return { top: Math.round(r.top), h: Math.round(r.height), stuck: bar.classList.contains('is-stuck'), saveHit: !!hit && save.contains(hit), saveIn: s.top >= 0 && s.bottom <= innerHeight,
+        unsaved: !unsaved.hidden && !!unsaved.offsetParent, hint: !!document.querySelector('[data-when-clean]').offsetParent,
+        oneLine: h1.getBoundingClientRect().height < parseFloat(getComputedStyle(h1).fontSize) * 2, wide: document.documentElement.scrollWidth > innerWidth,
+        aside: !!document.querySelector('.sticky-aside'), scrolled: Math.round(scrollY),
+        titleContrast: ratio(getComputedStyle(h1).color, getComputedStyle(bar).backgroundColor), saveContrast: ratio(getComputedStyle(save).color, getComputedStyle(save).backgroundColor) }; })()`);
+    const toBottom = async () => { await ev(`window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`); await sleep(250); };
+    const leaveHeld = () => ev(`(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; })()`);
+    const focusBox = () => ev(`(() => { const a = document.activeElement, r = a.getBoundingClientRect(), bar = document.querySelector('[data-svc-bar]').getBoundingClientRect(); return { id: a.id, top: Math.round(r.top), barBottom: Math.round(bar.bottom), path: location.pathname }; })()`);
+    const typeAtEnd = async (sel, text) => { await click(sel); await ev(`(() => { const f = document.querySelector(${JSON.stringify(sel)}); f.setSelectionRange(f.value.length, f.value.length); })()`); await b.type(text); await sleep(150); };
+    try {
+      await signIn();
+      await b.viewport(1280, 900);
+      await nav(`/admin/dich-vu/${tn._id}/sua`);
+      const width = await ev(`({ main: Math.round(document.querySelector('.svc-main').getBoundingClientRect().width), avail: document.querySelector('.admin-main').clientWidth - 64 })`);
+      let s = await bar();
+      check('no side column: the parts use the whole width (up to 1100 px) and Save sits in the bar', !s.aside && width.main >= Math.min(1100, width.avail) - 1 && width.main <= 1100, { width, aside: s.aside });
+      check('nothing changed yet: the bar says "Lưu toàn bộ các phần cùng lúc.", no "unsaved" note, leaving is not held up', s.hint && !s.unsaved && !(await leaveHeld()), s);
+      await click('[data-svc-part="modules"] .ps-edit'); await sleep(450);
+      await click('#moduleRows > [data-row]:nth-child(3) .row-edit'); await sleep(450);
+      await toBottom();
+      s = await bar();
+      check('scrolled to the bottom (1280 px): the bar stays at the top of the window, Save on screen and clickable', s.scrolled > 400 && s.top === 0 && s.stuck && s.saveHit && s.saveIn, s);
+      check('opening parts and rows is not a change', !s.unsaved && s.hint, s);
+
+      // A change: the note replaces the hint, and leaving asks first (the browser's own "Leave this page?")
+      await nav(`/admin/dich-vu/${duHoc._id}/sua`);
+      await typeAtEnd('#f-summaryVi', ' ZZ');
+      s = await bar();
+      check('after typing: "Có thay đổi chưa lưu" replaces the hint, and leaving the page asks first', s.unsaved && !s.hint && await leaveHeld(), s);
+      let asks = leaveAsks;
+      await nav(`/admin/dich-vu/${duHoc._id}/sua`);
+      check('… leaving for real shows the browser\'s "Leave this page?" question', leaveAsks === asks + 1, leaveAsks - asks);
+
+      // Save from the bar with the page scrolled down: saved, no question on the way out
+      await typeAtEnd('#f-summaryVi', ' ZZ');
+      await toBottom();
+      asks = leaveAsks;
+      { const l = b.waitLoad(8000); await click('[data-svc-save]'); await l; await sleep(400); }
+      const toast = await ev(`(() => { const t = document.getElementById('adminToast'); return { shown: !t.hidden, error: t.classList.contains('is-error'), path: location.pathname }; })()`);
+      const saved = (await svcs.findOne({ _id: duHoc._id })).summaryVi || '';
+      check('Save from the bar (page scrolled down): saved, the success notice shows, no "Leave this page?" question', toast.shown && !toast.error && toast.path === '/admin/dich-vu' && saved.endsWith('ZZ') && leaveAsks === asks, { toast, saved, asks: leaveAsks - asks });
+
+      // Tab onto a box hidden under the bar: the page moves it into sight below the bar
+      await nav(`/admin/dich-vu/${duHoc._id}/sua`);
+      // every part open, so the page is long enough to scroll the box under the bar
+      await ev(`document.querySelectorAll('[data-svc-part]:not([hidden]):not(.is-open) .ps-edit').forEach((x) => x.click())`); await settled();
+      const under = await ev(`(() => { const f = document.getElementById('f-summaryVi'), bar = document.querySelector('[data-svc-bar]');
+        document.getElementById('f-titleVi').focus({ preventScroll: true });
+        window.scrollBy({ top: f.getBoundingClientRect().top - bar.getBoundingClientRect().height / 2, behavior: 'instant' });
+        return { top: Math.round(f.getBoundingClientRect().top), barBottom: Math.round(bar.getBoundingClientRect().bottom), scrolled: Math.round(scrollY) }; })()`);
+      await b.key('Tab', 'Tab', 9); await sleep(300);
+      let box = await focusBox();
+      check('Tab onto a box covered by the bar: the page moves it below the bar', under.scrolled > 0 && under.top < under.barBottom - 10 && box.id === 'f-summaryVi' && box.top >= box.barBottom, { under, box });
+      // A part the page scrolls to itself ("+ Thêm phần", from the bottom of the page): its name lands below the bar,
+      // not under it (Chrome already does this for Tab; this one needs the bar's scroll-padding)
+      await toBottom();
+      await click('[data-add-part-toggle]'); await sleep(200);
+      await click('[data-add-part="packages"]'); await sleep(1500);
+      const added = await ev(`(() => { const p = document.querySelector('[data-svc-part="packages"] .ps-head').getBoundingClientRect(), bar = document.querySelector('[data-svc-bar]').getBoundingClientRect();
+        return { top: Math.round(p.top), barBottom: Math.round(bar.bottom) }; })()`);
+      check('"+ Thêm phần" from the bottom of the page: the new part\'s name lands below the bar', added.top >= added.barBottom, added);
+
+      // Save with the name left empty, from far down the page: the browser shows the name, below the bar
+      await ev(`document.getElementById('f-titleVi').value = ''`);
+      await toBottom();
+      await click('[data-svc-save]'); await sleep(500);
+      box = await focusBox();
+      check('Save with the name empty: the browser points at the name, below the bar, nothing sent', box.id === 'f-titleVi' && box.top >= box.barBottom && box.path === `/admin/dich-vu/${duHoc._id}/sua`, box);
+
+      // A save the server refuses shows the typed values, which aren't saved: the bar says so at once
+      await ev(`(() => { const f = document.getElementById('f-titleVi'); f.removeAttribute('required'); f.value = ''; })()`);
+      { const l = b.waitLoad(8000); await click('[data-svc-save]'); await l; await sleep(400); }
+      s = await bar();
+      check('a save the server refuses: the error box shows, and the bar says "Có thay đổi chưa lưu" at once', await ev(`!!document.querySelector('.form-alert.error')`) && s.unsaved && !s.hint, s);
+
+      // Phone, dark, a long name: one line of title, a short bar that stays at the top
+      await svcs.updateOne({ _id: tn._id }, { $set: { titleVi: 'Trải nghiệm STEM, Robotics & AI cho học sinh tiểu học, trung học cơ sở và trung học phổ thông' } });
+      await b.viewport(390, 844);
+      await b.setCookie('theme', 'dark');
+      await nav(`/admin/dich-vu/${tn._id}/sua`);
+      await click('[data-svc-part="modules"] .ps-edit'); await sleep(450);
+      await toBottom();
+      s = await bar();
+      check('390 px, dark, long name, scrolled down: the bar stays at the top, title on one line, at most 110 px tall, Save clickable, nothing wider than the screen',
+        s.scrolled > 400 && s.top === 0 && s.oneLine && s.h <= 110 && s.saveHit && !s.wide && !s.hint, s);
+      check('… the title and Save are readable (contrast ≥ 4.5)', s.titleContrast >= 4.5 && s.saveContrast >= 4.5, s);
+      const back = await ev(`(() => { const a = document.querySelector('[data-all-services]'), long = a.querySelector('.svc-bar-long'); return { text: a.textContent.replace(/\\s+/g, ' ').trim(), hidden: long.getBoundingClientRect().width <= 1, w: Math.round(a.getBoundingClientRect().width) }; })()`);
+      check('… "←" alone on screen, still "Tất cả dịch vụ" for screen readers, at least 44 px wide', back.text === '← Tất cả dịch vụ' && back.hidden && back.w >= 44, back);
+      await typeAtEnd('#f-summaryVi', ' Z');
+      await toBottom();
+      s = await bar();
+      check('… after a change the note shows in the bar, still at most 135 px tall', s.unsaved && s.h <= 135 && s.top === 0, s);
+      await b.shot('admin-service-bar-390-dark');
+      await svcs.updateOne({ _id: tn._id }, { $set: { titleVi: tn.titleVi } });
+      await b.setCookie('theme', 'light');
+      await b.viewport(1280, 900);
+      await nav(`/admin/dich-vu/${tn._id}/sua`);
+      await click('[data-svc-part="modules"] .ps-edit'); await sleep(450);
+      await click('#moduleRows > [data-row]:nth-child(2) .row-edit'); await sleep(450);
+      await ev('window.scrollTo(0, 700)'); await sleep(250);
+      await b.shot('admin-service-bar-1280');
+    } finally {
+      await svcs.replaceOne({ _id: duHoc._id }, duHoc);
+      await svcs.replaceOne({ _id: tn._id }, tn);
+    }
+  });
+
   await part(b, 'service editor: cards move with ↑ / ↓ buttons (no dragging)', async () => {
     const service = await d.collection('services').findOne({ slug: 'tu-van-du-hoc' });
     await b.login(admin.sid);
     await b.nav(`/admin/dich-vu/${service._id}/sua`, 400);
-    // The first card list on the page; two cards are added if it has fewer (nothing is saved)
-    const listSel = '[data-row-list]';
-    // Its tab is opened first (the editor shows one tab at a time)
-    await ev(`document.getElementById('tab-' + document.querySelector('${listSel}').getAttribute('data-row-list')).click()`);
+    // The request-form questions (a part every service shows); two are added if it has fewer (nothing is saved)
+    const listSel = '#questionRows';
+    // Its part is opened first (the outline shows parts closed)
+    await ev(`document.querySelector('[data-svc-part="form"] .ps-edit').click()`);
     await sleep(200);
     const count = () => ev(`document.querySelector('${listSel}').querySelectorAll(':scope > [data-row]').length`);
     for (let i = await count(); i < 2; i++) await ev(`document.querySelector('[data-add-row][data-target="' + document.querySelector('${listSel}').id + '"]').click()`);
@@ -1148,7 +1435,7 @@ await suite(async (b) => {
       await sleep(300);
       return mid;
     };
-    const save = async () => { const l = b.waitLoad(); await b.clickAt('form button[type="submit"].btn-block'); await l; await sleep(300); };
+    const save = async () => { const l = b.waitLoad(); await b.clickAt(await ev("document.querySelector('[data-svc-save]') ? '[data-svc-save]' : 'form button[type=submit].btn-block'")); await l; await sleep(300); };
     const svc = await d.collection('services').findOne({ slug: 'tu-van-du-hoc' });
     try {
       await signIn();
@@ -1194,10 +1481,10 @@ await suite(async (b) => {
       const one = await ev(`(() => { const l = document.querySelector('${list}'); return { canSort: l.classList.contains('can-sort'), cursor: getComputedStyle(l.querySelector('.media-thumb')).cursor }; })()`);
       check('a single photo: reordering off, normal pointer', !one.canSort && one.cursor !== 'grab' && one.cursor !== 'grabbing', one);
 
-      // Service gallery (photos tab)
+      // Service gallery (the "Ảnh & nhận xét" part, shown because it has photos)
       await d.collection('services').updateOne({ _id: svc._id }, { $set: { gallery: [A, B2] } });
       await nav(`/admin/dich-vu/${svc._id}/sua`);
-      await b.clickAt('#tab-media'); await settled();
+      await b.clickAt('[data-svc-part="media"] .ps-edit'); await sleep(450); await settled();
       await drag(`${list} > .media-thumb:nth-child(2)`, `${list} > .media-thumb:nth-child(1)`);
       check('service gallery: dragging the 2nd photo onto the 1st swaps them', same(await order(), [B2, A]), await order());
       await save();

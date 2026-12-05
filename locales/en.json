@@ -490,7 +490,7 @@
       "errTitle": "The title (Vietnamese) is required.",
       "viewPage": "View page",
       "errorsTitle": "Not saved yet — please fix:",
-      "saveHint": "Saves all tabs at once.",
+      "saveHint": "Saves every part at once.",
       "tabContent": "Content",
       "tabSteps": "Process",
       "tabPackages": "Packages",
@@ -591,7 +591,60 @@
       "countModules": "{n} programmes",
       "errModuleTitle": "Programme {n}: needs a title.",
       "errTooManyModules": "At most {max} programmes.",
-      "errTooManyModulePhotos": "Programme {n}: at most {max} photos."
+      "errTooManyModulePhotos": "Programme {n}: at most {max} photos.",
+      "allServices": "All services",
+      "countCards": "{n} cards",
+      "enMissing": "Some English boxes are empty",
+      "hasError": "Needs fixing",
+      "edit": "Edit",
+      "collapse": "Close",
+      "editPart": "Edit {name}",
+      "editingLang": "Editing",
+      "langVi": "Vietnamese",
+      "langEn": "English",
+      "enFallbackNote": "Where an English box is empty, the English page uses the Vietnamese text.",
+      "addPart": "Add a part",
+      "rowUntitled": "No title yet",
+      "parts": {
+        "content": {
+          "name": "Main information",
+          "hint": "The service name, the short line under it and the description at the top of the page.",
+          "meta": "Name, introduction, description"
+        },
+        "pictures": {
+          "name": "Pictures",
+          "hint": "The big picture at the top of the page and the picture on the service's card (Services page, Home)."
+        },
+        "modules": {
+          "name": "Programmes",
+          "hint": "Programmes show as tabs on the page; each has its own description and photos."
+        },
+        "cards": {
+          "name": "Content cards",
+          "hint": "Coloured cards under the description, each a title with a short list."
+        },
+        "steps": {
+          "name": "Steps",
+          "hint": "Numbered steps joined by a line running down the page."
+        },
+        "packages": {
+          "name": "Packages",
+          "hint": "Packages with prices and what they include; visitors pick one in the form."
+        },
+        "faqs": {
+          "name": "Questions & answers",
+          "hint": "Questions visitors often ask, with their answers."
+        },
+        "media": {
+          "name": "Photos & reviews",
+          "hint": "A set of real photos and customer reviews, at the end of the page."
+        },
+        "form": {
+          "name": "Request form",
+          "hint": "The extra questions in the form on the right of the page (besides name, contact and message)."
+        }
+      },
+      "removeRow": "Remove this {name}"
     },
     "partners": {
       "title": "Partners",

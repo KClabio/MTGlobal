@@ -1,6 +1,10 @@
 <%
   const activeNav = typeof active !== 'undefined' ? active : '';
   const newErrors = typeof unseenErrors !== 'undefined' ? unseenErrors : 0; // routes/admin.js
+  // "Dịch vụ": one link per service, opening its editor (routes/admin.js adminServices); the list when there are none
+  const serviceLinks = (typeof adminServices !== 'undefined' ? adminServices : []).map(function (s) {
+    return { key: 'dich-vu-' + s.slug, href: '/admin/dich-vu/' + s._id + '/sua', label: pick(s, 'title'), icon: s.icon || 'briefcase' };
+  });
   // Same structure and order as the website menu (views/partials/header.ejs)
   const navGroups = [
     { items: [
@@ -17,7 +21,7 @@
       { key: 'du-an', href: '/admin/du-an', label: t('admin.nav.projects'), icon: 'folder-kanban' },
       { key: 'trang-tap-huan', href: '/admin/trang/tap-huan', label: t('admin.nav.pageTraining'), icon: 'presentation' },
     ] },
-    { label: t('admin.navGroups.services'), items: [
+    { label: t('admin.navGroups.services'), items: serviceLinks.length ? serviceLinks : [
       { key: 'dich-vu', href: '/admin/dich-vu', label: t('admin.nav.services'), icon: 'briefcase' },
     ] },
     { label: t('admin.navGroups.news'), items: [

@@ -1,12 +1,30 @@
 <%
-  // One repeatable item in the service editor. kind: card | step | package | faq | testimonial | question; item: its saved values ({} for a new row)
+  // One repeatable item in the service editor. kind: module | card | step | package | faq | testimonial | question;
+  // item: its saved values ({} for a new row). Closed, a row is one line: "Chương trình 2", its title as typed (the box
+  // marked data-row-title, else its English twin data-row-title-en), a short summary and an EN flag; "Sửa" opens it.
+  // Vietnamese / English boxes carry data-lang for the editor's language switch (public/js/admin.js).
   const it = item || {};
-  const L = (key) => t('admin.services.' + key);
+  const L = (key, vars) => t('admin.services.' + key, vars);
   const textOptions = (lang) => (it['optionsText' + lang] !== undefined ? it['optionsText' + lang] : (it.options || []).map((o) => o[lang.toLowerCase()]).filter(Boolean).join('\n'));
   const rowTitle = { module: 'rowModule', card: 'rowCard', step: 'rowStep', package: 'rowPackage', faq: 'rowFaq', testimonial: 'rowTestimonial', question: 'rowQuestion' }[kind];
   const CARD_ICONS = typeof cardIcons !== 'undefined' ? cardIcons : []; // models/Service.js CARD_ICONS, from renderServiceForm
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  // A Vietnamese / English pair of boxes. title: the box names the row in its closed line
+  const pair = (field, label, vi, en, opts) => {
+    const o = opts || {};
+    const box = (lang, value) => {
+      // title: names the row's closed line; short: a short name (a programme's tab name) shown there instead when filled
+      const mark = o.title ? (lang === 'Vi' ? ' data-row-title' : ' data-row-title-en') : o.short ? (lang === 'Vi' ? ' data-row-short' : ' data-row-short-en') : '';
+      const control = o.rows
+        ? '<textarea class="form-control" name="' + field + lang + '" rows="' + o.rows + '"' + mark + '>' + esc(value) + '</textarea>'
+        : '<input class="form-control" name="' + field + lang + '" value="' + esc(value) + '"' + mark + (o.placeholder ? ' placeholder="' + esc(L(o.placeholder + lang)) + '"' : '') + '>';
+      return '<div class="form-group" data-lang="' + lang.toLowerCase() + '"><label>' + L(label + lang) + '</label>' + control + '</div>';
+    };
+    return '<div class="form-row" data-lang-pair>' + box('Vi', vi) + box('En', en) + '</div>';
+  };
+  const hint = (key) => '<p class="form-hint svc-tight">' + L(key) + '</p>';
 %>
-<div class="row-card" data-row>
+<div class="row-card" data-row data-kind="<%= kind %>">
   <div class="row-card-head">
     <button type="button" class="drag-handle row-drag" aria-label="<%= L('dragRow') %>" title="<%= L('dragRow') %>"><%- include('icon', { name: 'grip', size: 18 }) %></button>
     <%# Without dragging (touch screens, keyboard): move the card by a tap; the order is saved with the form %>
@@ -14,27 +32,25 @@
       <button type="button" class="move-btn" data-move-card="up" aria-label="<%= L('rowUp') %>" title="<%= L('rowUp') %>"><%- include('icon', { name: 'arrow-up', size: 14 }) %></button>
       <button type="button" class="move-btn" data-move-card="down" aria-label="<%= L('rowDown') %>" title="<%= L('rowDown') %>"><%- include('icon', { name: 'arrow-down', size: 14 }) %></button>
     </span>
-    <span class="row-card-title"><%= L(rowTitle) %> <span data-row-num></span></span>
-    <button type="button" class="btn btn-danger-ghost btn-sm" data-remove-row><%= t('admin.common.remove') %></button>
+    <button type="button" class="row-summary" data-row-toggle aria-expanded="true">
+      <%# Just the number on screen (the part already says what the rows are); the word is read out with it %>
+      <span class="row-card-title"><span class="sr-only"><%= L(rowTitle) %> </span><span data-row-num></span></span>
+      <span class="row-name" data-row-name data-empty-label="<%= L('rowUntitled') %>"></span>
+      <span class="row-meta" data-row-meta data-meta-photos="<%= L('countPhotos') %>"></span>
+      <span class="ps-flag ps-flag-en" data-flag-en hidden title="<%= L('enMissing') %>">EN</span>
+    </button>
+    <button type="button" class="btn btn-ghost btn-sm row-edit" data-row-toggle aria-expanded="true"><span data-when="closed"><%= L('edit') %></span><span data-when="open"><%= L('collapse') %></span></button>
   </div>
 
+  <div class="row-card-body" data-row-body>
   <% if (kind === 'module') { const uid = it.uid || ''; %>
     <%# uid: empty in the template, set by admin.js when the row is added (it names the upload box module__<uid>) %>
     <input type="hidden" name="moduleUid" value="<%= uid %>" data-new-uid>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('moduleTitleVi') %></label><input class="form-control" name="moduleTitleVi" value="<%= it.titleVi || '' %>"></div>
-      <div class="form-group"><label><%= L('moduleTitleEn') %></label><input class="form-control" name="moduleTitleEn" value="<%= it.titleEn || '' %>"></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('moduleTabVi') %></label><input class="form-control" name="moduleTabVi" value="<%= it.tabVi || '' %>"></div>
-      <div class="form-group"><label><%= L('moduleTabEn') %></label><input class="form-control" name="moduleTabEn" value="<%= it.tabEn || '' %>"></div>
-    </div>
-    <p class="form-hint" style="margin-top:-10px;"><%= L('moduleTabHint') %></p>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('moduleTextVi') %></label><textarea class="form-control" name="moduleTextVi" rows="7"><%= it.textVi || '' %></textarea></div>
-      <div class="form-group"><label><%= L('moduleTextEn') %></label><textarea class="form-control" name="moduleTextEn" rows="7"><%= it.textEn || '' %></textarea></div>
-    </div>
-    <p class="form-hint" style="margin-top:-10px;"><%= L('moduleTextHint') %></p>
+    <%- pair('moduleTitle', 'moduleTitle', it.titleVi, it.titleEn, { title: true }) %>
+    <%- pair('moduleTab', 'moduleTab', it.tabVi, it.tabEn, { short: true }) %>
+    <%- hint('moduleTabHint') %>
+    <%- pair('moduleText', 'moduleText', it.textVi, it.textEn, { rows: 7 }) %>
+    <%- hint('moduleTextHint') %>
     <div class="form-group">
       <label><%= L('modulePhotos') %></label>
       <% if ((it.images || []).length) { %>
@@ -54,15 +70,12 @@
     </div>
 
   <% } else if (kind === 'card') { %>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('cardTitleVi') %></label><input class="form-control" name="cardTitleVi" value="<%= it.titleVi || '' %>"></div>
-      <div class="form-group"><label><%= L('cardTitleEn') %></label><input class="form-control" name="cardTitleEn" value="<%= it.titleEn || '' %>"></div>
+    <%- pair('cardTitle', 'cardTitle', it.titleVi, it.titleEn, { title: true }) %>
+    <div class="form-row" data-lang-pair>
+      <div class="form-group" data-lang="vi"><label><%= L('cardItemsVi') %></label><textarea class="form-control" name="cardItemsVi" rows="4"><%= (it.itemsVi || []).join('\n') %></textarea></div>
+      <div class="form-group" data-lang="en"><label><%= L('cardItemsEn') %></label><textarea class="form-control" name="cardItemsEn" rows="4"><%= (it.itemsEn || []).join('\n') %></textarea></div>
     </div>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('cardItemsVi') %></label><textarea class="form-control" name="cardItemsVi" rows="4"><%= (it.itemsVi || []).join('\n') %></textarea></div>
-      <div class="form-group"><label><%= L('cardItemsEn') %></label><textarea class="form-control" name="cardItemsEn" rows="4"><%= (it.itemsEn || []).join('\n') %></textarea></div>
-    </div>
-    <p class="form-hint" style="margin-top:-10px;"><%= L('cardItemsHint') %></p>
+    <%- hint('cardItemsHint') %>
     <div class="form-group">
       <label><%= L('cardIcon') %></label>
       <select class="form-control" name="cardIcon">
@@ -73,49 +86,28 @@
     </div>
 
   <% } else if (kind === 'step') { %>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('stepTitleVi') %></label><input class="form-control" name="stepTitleVi" value="<%= it.titleVi || '' %>"></div>
-      <div class="form-group"><label><%= L('stepTitleEn') %></label><input class="form-control" name="stepTitleEn" value="<%= it.titleEn || '' %>"></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('stepTextVi') %></label><textarea class="form-control" name="stepTextVi" rows="3"><%= it.textVi || '' %></textarea></div>
-      <div class="form-group"><label><%= L('stepTextEn') %></label><textarea class="form-control" name="stepTextEn" rows="3"><%= it.textEn || '' %></textarea></div>
-    </div>
+    <%- pair('stepTitle', 'stepTitle', it.titleVi, it.titleEn, { title: true }) %>
+    <%- pair('stepText', 'stepText', it.textVi, it.textEn, { rows: 3 }) %>
 
   <% } else if (kind === 'package') { %>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('packageNameVi') %></label><input class="form-control" name="packageNameVi" value="<%= it.nameVi || '' %>"></div>
-      <div class="form-group"><label><%= L('packageNameEn') %></label><input class="form-control" name="packageNameEn" value="<%= it.nameEn || '' %>"></div>
+    <%- pair('packageName', 'packageName', it.nameVi, it.nameEn, { title: true }) %>
+    <%- pair('packagePrice', 'packagePrice', it.priceVi, it.priceEn, { placeholder: 'pricePlaceholder' }) %>
+    <div class="form-row" data-lang-pair>
+      <div class="form-group" data-lang="vi"><label><%= L('packageFeaturesVi') %></label><textarea class="form-control" name="packageFeaturesVi" rows="4"><%= (it.featuresVi || []).join('\n') %></textarea></div>
+      <div class="form-group" data-lang="en"><label><%= L('packageFeaturesEn') %></label><textarea class="form-control" name="packageFeaturesEn" rows="4"><%= (it.featuresEn || []).join('\n') %></textarea></div>
     </div>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('packagePriceVi') %></label><input class="form-control" name="packagePriceVi" placeholder="<%= L('pricePlaceholderVi') %>" value="<%= it.priceVi || '' %>"></div>
-      <div class="form-group"><label><%= L('packagePriceEn') %></label><input class="form-control" name="packagePriceEn" placeholder="<%= L('pricePlaceholderEn') %>" value="<%= it.priceEn || '' %>"></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('packageFeaturesVi') %></label><textarea class="form-control" name="packageFeaturesVi" rows="4"><%= (it.featuresVi || []).join('\n') %></textarea></div>
-      <div class="form-group"><label><%= L('packageFeaturesEn') %></label><textarea class="form-control" name="packageFeaturesEn" rows="4"><%= (it.featuresEn || []).join('\n') %></textarea></div>
-    </div>
-    <p class="form-hint" style="margin-top:-10px;"><%= L('onePerLine') %></p>
+    <%- hint('onePerLine') %>
     <span class="checkbox-row" data-mirror-wrap>
       <label class="checkbox-row" style="margin:0;"><input type="checkbox" data-mirror data-exclusive="package" <%= it.highlighted ? 'checked' : '' %>> <%= L('packageHighlighted') %></label>
       <input type="hidden" name="packageHighlighted" value="<%= it.highlighted ? '1' : '0' %>">
     </span>
 
   <% } else if (kind === 'faq') { %>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('faqQuestionVi') %></label><input class="form-control" name="faqQuestionVi" value="<%= it.questionVi || '' %>"></div>
-      <div class="form-group"><label><%= L('faqQuestionEn') %></label><input class="form-control" name="faqQuestionEn" value="<%= it.questionEn || '' %>"></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('faqAnswerVi') %></label><textarea class="form-control" name="faqAnswerVi" rows="3"><%= it.answerVi || '' %></textarea></div>
-      <div class="form-group"><label><%= L('faqAnswerEn') %></label><textarea class="form-control" name="faqAnswerEn" rows="3"><%= it.answerEn || '' %></textarea></div>
-    </div>
+    <%- pair('faqQuestion', 'faqQuestion', it.questionVi, it.questionEn, { title: true }) %>
+    <%- pair('faqAnswer', 'faqAnswer', it.answerVi, it.answerEn, { rows: 3 }) %>
 
   <% } else if (kind === 'testimonial') { %>
-    <div class="form-row">
-      <div class="form-group"><label><%= L('testimonialQuoteVi') %></label><textarea class="form-control" name="testimonialQuoteVi" rows="3"><%= it.quoteVi || '' %></textarea></div>
-      <div class="form-group"><label><%= L('testimonialQuoteEn') %></label><textarea class="form-control" name="testimonialQuoteEn" rows="3"><%= it.quoteEn || '' %></textarea></div>
-    </div>
+    <%- pair('testimonialQuote', 'testimonialQuote', it.quoteVi, it.quoteEn, { rows: 3, title: true }) %>
     <div class="form-row">
       <div class="form-group"><label><%= L('testimonialAuthor') %></label><input class="form-control" name="testimonialAuthor" value="<%= it.author || '' %>"></div>
       <div class="form-group"><label><%= L('testimonialRole') %></label><input class="form-control" name="testimonialRole" placeholder="<%= L('rolePlaceholder') %>" value="<%= it.role || '' %>"></div>
@@ -123,9 +115,9 @@
 
   <% } else if (kind === 'question') { %>
     <input type="hidden" name="questionKey" value="<%= it.key || '' %>">
-    <div class="form-row">
-      <div class="form-group"><label><%= L('questionLabelVi') %></label><input class="form-control" name="questionLabelVi" value="<%= it.labelVi || '' %>"></div>
-      <div class="form-group"><label><%= L('questionLabelEn') %></label><input class="form-control" name="questionLabelEn" value="<%= it.labelEn || '' %>"></div>
+    <div class="form-row" data-lang-pair>
+      <div class="form-group" data-lang="vi"><label><%= L('questionLabelVi') %></label><input class="form-control" name="questionLabelVi" value="<%= it.labelVi || '' %>" data-row-title></div>
+      <div class="form-group" data-lang="en"><label><%= L('questionLabelEn') %></label><input class="form-control" name="questionLabelEn" value="<%= it.labelEn || '' %>" data-row-title-en></div>
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -144,11 +136,14 @@
       </div>
     </div>
     <div data-question-options <%= it.type === 'choice' ? '' : 'hidden' %>>
-      <div class="form-row">
-        <div class="form-group"><label><%= L('optionsVi') %></label><textarea class="form-control" name="questionOptionsVi" rows="4"><%= textOptions('Vi') %></textarea></div>
-        <div class="form-group"><label><%= L('optionsEn') %></label><textarea class="form-control" name="questionOptionsEn" rows="4"><%= textOptions('En') %></textarea></div>
+      <div class="form-row" data-lang-pair>
+        <div class="form-group" data-lang="vi"><label><%= L('optionsVi') %></label><textarea class="form-control" name="questionOptionsVi" rows="4"><%= textOptions('Vi') %></textarea></div>
+        <div class="form-group" data-lang="en"><label><%= L('optionsEn') %></label><textarea class="form-control" name="questionOptionsEn" rows="4"><%= textOptions('En') %></textarea></div>
       </div>
-      <p class="form-hint" style="margin-top:-10px;"><%= L('optionsHint') %></p>
+      <%- hint('optionsHint') %>
     </div>
   <% } %>
+    <%# At the bottom of the opened row, away from "Sửa", so a row is never removed by a slip %>
+    <div class="row-card-foot"><button type="button" class="btn btn-danger-ghost btn-sm" data-remove-row><%= L('removeRow', { name: L(rowTitle).toLowerCase() }) %></button></div>
+  </div>
 </div>

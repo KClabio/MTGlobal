@@ -13,12 +13,15 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
   ![Trải nghiệm STEM: the Nông nghiệp thông minh programme with its photos and "Xem thêm 9 ảnh"](docs/screenshots/1.11.0/trai-nghiem-stem.jpg)
   ![The same page on a phone, in English, dark theme](docs/screenshots/1.11.0/trai-nghiem-stem-phone-en-dark.jpg)
+- **Admin menu: "Dịch vụ" now lists each service.** Like the Giải pháp group, the menu shows "Tư vấn du học" and "Trải nghiệm STEM, Robotics & AI", each opening its editor directly, and the open one is highlighted. "← Tất cả dịch vụ" at the top of each editor leads to the list, where the services can still be put in order, and which now shows only what each service has (for example "3 chương trình · 4 câu hỏi biểu mẫu").
+- **Admin → Dịch vụ: a simpler editor.** Instead of eight tabs, the editor is one list of the page's parts, in the order visitors see them: Thông tin chính, Ảnh, then only the parts the service uses (Chương trình, Thẻ nội dung, Quy trình…), and Biểu mẫu yêu cầu. Each part is one line with a short summary, such as "3 chương trình · 23 ảnh" or "5 bước"; "Sửa" opens it. Programmes, cards and steps also fold to one line showing their title, so a long page stays easy to scan; a programme's line shows its short name (Robotics & AI, Nông nghiệp thông minh…), and "Xóa" sits at the bottom of an opened row, away from "Sửa". "+ Thêm phần" adds a part the service doesn't use yet, such as Hỏi đáp or Gói dịch vụ. "Đang sửa: Tiếng Việt | English" at the top shows one language's boxes at a time; switching never loses what was typed, and a small "EN" mark shows where an English box is still empty. Save sits in a bar pinned to the top of the window, with "← Tất cả dịch vụ" and "Xem trang", so it never moves as you scroll; the bar says "Có thay đổi chưa lưu" after an edit, and leaving the page with unsaved changes asks first. The parts now use the whole width of the page.
+
+  ![Admin → Dịch vụ: the parts of Trải nghiệm STEM, with its three programmes on one line each, and Save in the bar pinned to the top](docs/screenshots/1.11.0/admin-dich-vu-outline.jpg)
+  ![The same editor on a phone, dark theme: the bar with Save stays at the top and says "Có thay đổi chưa lưu" after an edit](docs/screenshots/1.11.0/admin-dich-vu-outline-phone-dark.jpg)
 
 ### Added
 - **Programmes in tabs on the service pages.** Under "Các chương trình trải nghiệm" (in English "Our programmes"), one tab per programme shows one programme at a time: its title, its text and its photos, six at first, with "Xem thêm N ảnh" for the rest. A click on a photo opens it larger. The arrow keys move between the tabs. On a phone the photos sit two by two, and a printed page shows every programme and every photo.
-- **Admin → Dịch vụ: a "Chương trình" tab.** Each service can have up to 6 programmes, each with a short name for its tab, a title and a description in Vietnamese and English, and up to 30 photos. Photos can be dragged into order, removed with "Xóa", and several can be added at once.
-
-  ![Admin → Dịch vụ → Chương trình: a programme with its photos](docs/screenshots/1.11.0/admin-chuong-trinh.jpg)
+- **Admin → Dịch vụ: "Chương trình".** Each service can have up to 6 programmes, each with a short name for its tab, a title and a description in Vietnamese and English, and up to 30 photos. Photos can be dragged into order, removed with "Xóa", and several can be added at once.
 
 ---
 
