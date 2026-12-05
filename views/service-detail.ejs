@@ -19,6 +19,8 @@
   const gallery = service.gallery || [];
   const testimonials = service.testimonials || [];
   const cards = service.cards || [];
+  const modules = service.modules || [];
+  const MODULE_SHOWN = 6; // photos shown in a programme before "Xem thêm"
   const features = (p) => (lang === 'en' && p.featuresEn && p.featuresEn.length ? p.featuresEn : p.featuresVi) || [];
   const cardItems = (c) => (lang === 'en' && c.itemsEn && c.itemsEn.length ? c.itemsEn : c.itemsVi) || [];
   const TONES = ['blue', 'green', 'orange', 'violet', 'teal'];
@@ -36,6 +38,47 @@
         </figure>
       <% } %>
       <div class="prose-text prose-text-start"><%- formatText(pick(service, 'body')) %></div>
+
+      <% if (modules.length) { const modulesHeading = pick(service, 'modulesTitle') || t('services.modulesTitle'); %>
+        <div class="service-section service-modules">
+          <h2><%= modulesHeading %></h2>
+          <%# "Chương trình": one programme at a time behind tabs (the Giải pháp tab script, data-media-tabs, public/js/main.js).
+              Without JS the tabs stay hidden and every programme is on the page, one under another; printing shows them all. %>
+          <div class="module-tabs" data-media-tabs>
+            <div class="media-tablist" role="tablist" aria-label="<%= modulesHeading %>" hidden>
+              <% modules.forEach(function (m, k) { %>
+                <button type="button" role="tab" class="media-tab" id="svc-tab-<%= m.uid %>" aria-controls="svc-mod-<%= m.uid %>"
+                        aria-selected="<%= k === 0 %>" tabindex="<%= k === 0 ? 0 : -1 %>"><%= pick(m, 'tab') || pick(m, 'title') %></button>
+              <% }) %>
+            </div>
+            <% modules.forEach(function (m, k) {
+                 const photos = m.images || [];
+                 const title = pick(m, 'title');
+                 const photo = function (src, n) {
+                   return include('partials/media-figure', { src: src, alt: t('services.photoAlt', { title: title, n: n }), ratio: '4/3', zoom: true,
+                     sizes: '(max-width: 640px) 50vw, 230px' });
+                 }; %>
+              <div class="module-panel tone-<%= TONES[k % TONES.length] %>" role="tabpanel" id="svc-mod-<%= m.uid %>" aria-labelledby="svc-tab-<%= m.uid %>">
+                <h3 class="module-title"><%= title %></h3>
+                <% if (pick(m, 'text')) { %><div class="prose-text prose-text-start module-text"><%- formatText(pick(m, 'text')) %></div><% } %>
+                <% if (photos.length) { %>
+                  <div class="module-photos">
+                    <% photos.slice(0, MODULE_SHOWN).forEach(function (src, i) { %><%- photo(src, i + 1) %><% }) %>
+                  </div>
+                  <% if (photos.length > MODULE_SHOWN) { %>
+                    <details class="module-more">
+                      <summary><%= t('services.morePhotos', { n: photos.length - MODULE_SHOWN }) %></summary>
+                      <div class="module-photos">
+                        <% photos.slice(MODULE_SHOWN).forEach(function (src, i) { %><%- photo(src, MODULE_SHOWN + i + 1) %><% }) %>
+                      </div>
+                    </details>
+                  <% } %>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
 
       <% if (cards.length) { %>
         <div class="service-section">

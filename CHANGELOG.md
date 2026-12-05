@@ -6,6 +6,22 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **"Phân phối sản phẩm công nghệ" is now "Trải nghiệm STEM, Robotics & AI".** The service has a new address, /dich-vu/trai-nghiem-stem; the old address and old links lead there. It now presents three hands-on programmes for children, students and families: "Trải nghiệm STEM – Robotics AI", "Trải nghiệm STEM thủ công mỹ nghệ – khoa học – robotics" and "Trải nghiệm STEM nông nghiệp thông minh". Each one has its own description, a list of activities and real photos: 8 of children making wooden crafts on mini machine tools, and 15 from the smart-farm greenhouse. The Robotics AI programme shows its text only until its photos arrive. The menu, the Dịch vụ cards, the Dịch vụ banner line, the Điều khoản sử dụng page and the request topics use the new name. The service's request form now asks which programme, the age or school level, the number of people and the province.
+
+  ![Trải nghiệm STEM: the Nông nghiệp thông minh programme with its photos and "Xem thêm 9 ảnh"](docs/screenshots/1.11.0/trai-nghiem-stem.jpg)
+  ![The same page on a phone, in English, dark theme](docs/screenshots/1.11.0/trai-nghiem-stem-phone-en-dark.jpg)
+
+### Added
+- **Programmes in tabs on the service pages.** Under "Các chương trình trải nghiệm" (in English "Our programmes"), one tab per programme shows one programme at a time: its title, its text and its photos, six at first, with "Xem thêm N ảnh" for the rest. A click on a photo opens it larger. The arrow keys move between the tabs. On a phone the photos sit two by two, and a printed page shows every programme and every photo.
+- **Admin → Dịch vụ: a "Chương trình" tab.** Each service can have up to 6 programmes, each with a short name for its tab, a title and a description in Vietnamese and English, and up to 30 photos. Photos can be dragged into order, removed with "Xóa", and several can be added at once.
+
+  ![Admin → Dịch vụ → Chương trình: a programme with its photos](docs/screenshots/1.11.0/admin-chuong-trinh.jpg)
+
+---
+
 ## [1.10.0] - 2026-11-16
 
 ### Changed

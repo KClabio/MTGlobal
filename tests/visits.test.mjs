@@ -81,7 +81,7 @@ await suite(async (b) => {
       await b.setCookie('adminLang', 'vi');
       // Long page addresses in both lists (they once made the panel 421 px wide on a 390 px phone)
       const LONG = ['/giai-phap/stem-lab', '/san-pham/robot-leo-cau-thang', '/doi-tac/vex-robotics', '/giai-phap/thiet-bi', '/giai-phap/du-an',
-        '/san-pham/robot-di-theo-nguoi', '/san-pham/robot-gia-dinh', '/dich-vu/tu-van-du-hoc', '/dich-vu/phan-phoi-san-pham', '/chinh-sach-bao-mat'];
+        '/san-pham/robot-di-theo-nguoi', '/san-pham/robot-gia-dinh', '/dich-vu/tu-van-du-hoc', '/dich-vu/trai-nghiem-stem', '/chinh-sach-bao-mat'];
       for (const path of LONG) { await views.updateOne({ day: today, path }, { $inc: { views: 50 } }, { upsert: true }); added[path] = (added[path] || 0) + 50; }
       await d.collection('quoterequests').insertOne({ name: `${MARK}-long`, phone: '0912345678', message: 'x', interestedIn: 'khac', status: 'new', user: null, sourcePage: '/san-pham/robot-leo-cau-thang', cameFrom: '', createdAt: new Date(), updatedAt: new Date() });
       await b.viewport(390, 844);

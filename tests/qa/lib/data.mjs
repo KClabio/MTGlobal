@@ -23,7 +23,7 @@ export async function makeAccounts(infra) {
   await db.collection('users').updateOne({ email: QA_ACCOUNTS.admin }, { $set: { role: 'admin' } });
 }
 
-const AREAS = ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem', 'san-pham-robot', 'tu-van-du-hoc', 'phan-phoi-san-pham', 'khac'];
+const AREAS = ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem', 'san-pham-robot', 'tu-van-du-hoc', 'trai-nghiem-stem', 'khac'];
 const STATUSES = ['moi', 'da_lien_he', 'hoan_tat'];
 
 /** 400 requests over the last 12 months, so the dashboard and lists have realistic amounts to show */

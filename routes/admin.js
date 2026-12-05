@@ -13,7 +13,7 @@ const SiteSettings = require('../models/SiteSettings');
 const HelpItem = require('../models/HelpItem');
 
 const { requireAdmin } = require('../middleware/auth');
-const { uploadMedia, uploadServiceMedia, uploadPageMedia, uploadSingleImage, uploadSettingsImages, fileUrl, fileUrls, wrapUpload, removeLocalUpload, removeUpload, removeLocalMedia, PAGE_MEDIA_PREFIX } = require('../middleware/upload');
+const { uploadMedia, uploadServiceMedia, MODULE_PREFIX, uploadPageMedia, uploadSingleImage, uploadSettingsImages, fileUrl, fileUrls, wrapUpload, removeLocalUpload, removeUpload, removeLocalMedia, PAGE_MEDIA_PREFIX } = require('../middleware/upload');
 const { clearSiteSettingsCache } = require('../lib/settings');
 const { clearMemo } = require('../lib/memo-cache');
 const { endAllSessions } = require('../lib/sessions');
@@ -361,18 +361,31 @@ router.post('/dich-vu/:id/sua', wrapUpload(uploadServiceMedia, async (req, res) 
   const files = req.files || {};
   cleanForm(req.body, SERVICE_FORM);
 
+  // A programme's photos: its saved ones in the order the form sent, minus those ticked "Xóa", plus this save's uploads
+  // (module__<uid>). Addresses the form sends are only kept when the programme already had them.
+  const savedModules = new Map((service.modules || []).map((m) => [m.uid, m.images || []]));
+  const keptPhotos = (uid) => orderMedia(savedModules.get(uid) || [], req.body['moduleImageOrder__' + uid], req.body['moduleImageRemove__' + uid]);
+  const newPhotos = (uid) => fileUrls(files[MODULE_PREFIX + uid]);
   const { titleVi, titleEn, summaryVi, summaryEn, bodyVi, bodyEn } = req.body;
-  const { data: sections, errors } = parseServiceSections(req.body, t);
+  const { data: sections, errors } = parseServiceSections(req.body, t, { modulePhotos: (uid) => keptPhotos(uid).concat(newPhotos(uid)) });
   if (!isNonEmpty(titleVi)) errors.unshift({ tab: 'content', text: t('admin.services.errTitle') });
   if (req.uploadError) errors.unshift({ tab: 'content', text: uploadErrorText(req, t) });
   if (errors.length) {
-    // Nothing is saved, so drop the files that came with this submit
-    [...SERVICE_PICTURES.flatMap((name) => files[name] || []), ...(files.gallery || [])].forEach((file) => removeLocalUpload(fileUrl(file)));
+    // Nothing is saved, so drop the files that came with this submit (and keep them off the form shown again)
+    const uploaded = Object.values(files).flat().map(fileUrl);
+    uploaded.forEach(removeLocalUpload);
+    if (sections.modules) sections.modules = sections.modules.map((m) => ({ ...m, images: m.images.filter((url) => !uploaded.includes(url)) }));
     return renderServiceForm(res, {
       status: 400,
       service: { ...service.toObject(), titleVi, titleEn, summaryVi, summaryEn, bodyVi, bodyEn, ...sections },
       errors,
     });
+  }
+  // Uploads sent for a programme that isn't in the saved list (an empty row, or a box no row owns) are dropped
+  if (sections.modules) {
+    const used = new Set(sections.modules.flatMap((m) => m.images));
+    Object.keys(files).filter((name) => name.startsWith(MODULE_PREFIX)).flatMap((name) => files[name])
+      .map(fileUrl).filter((url) => !used.has(url)).forEach(removeLocalUpload);
   }
 
   service.titleVi = titleVi.trim();
@@ -399,8 +412,14 @@ router.post('/dich-vu/:id/sua', wrapUpload(uploadServiceMedia, async (req, res) 
   service.faqs = sections.faqs;
   service.testimonials = sections.testimonials;
   service.questions = sections.questions.map(({ optionsTextVi, optionsTextEn, ...q }) => q);
-  // Cards and block headings come back only when their fields were posted (else the saved ones stay)
-  ['cards', 'cardsTitleVi', 'cardsTitleEn', 'stepsTitleVi', 'stepsTitleEn'].forEach((k) => { if (k in sections) service[k] = sections[k]; });
+  // Programmes, cards and block headings come back only when their fields were posted (else the saved ones stay)
+  if (sections.modules) {
+    // Photos no programme keeps any more (ticked "Xóa", or their programme removed) are deleted; /assets pictures stay
+    const keep = new Set(sections.modules.flatMap((m) => m.images));
+    [...savedModules.values()].flat().filter((url) => !keep.has(url)).forEach(removeLocalUpload);
+  }
+  ['modules', 'modulesTitleVi', 'modulesTitleEn', 'cards', 'cardsTitleVi', 'cardsTitleEn', 'stepsTitleVi', 'stepsTitleEn']
+    .forEach((k) => { if (k in sections) service[k] = sections[k]; });
   await service.save();
   done(req, res, 'admin.flash.updated', { name: service.titleVi }, '/admin/dich-vu');
 }));

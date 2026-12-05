@@ -17,7 +17,7 @@ await suite(async (b) => {
   const SEED = Number(process.env.DASH_SEED) || Math.floor(Math.random() * 1e9);
   const random = ((a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(SEED);
   const between = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
-  const AREAS = ['san-pham-robot', 'giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem', 'tu-van-du-hoc', 'phan-phoi-san-pham', 'khac'];
+  const AREAS = ['san-pham-robot', 'giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem', 'tu-van-du-hoc', 'trai-nghiem-stem', 'khac'];
   const ROBOTS = (await d.collection('products').find({ category: { $ne: 'stem-equipment' } }, { projection: { nameVi: 1, nameEn: 1 } }).toArray()).filter((p) => p.nameVi);
   const VN = 7 * 3600e3;
   /** n random requests per month for the last 6 months; returns [{ month: 0..5, ...request }] */
@@ -41,7 +41,7 @@ await suite(async (b) => {
     const ensure = (has, fix) => { if (!out.some(has)) fix(out[between(0, out.length - 1)]); };
     ensure((x) => x.interestedIn === 'san-pham-robot', (x) => { x.interestedIn = 'san-pham-robot'; });
     ensure((x) => AREAS.slice(1, 6).includes(x.interestedIn), (x) => { x.interestedIn = AREAS[between(1, 5)]; });
-    ensure((x) => ['tu-van-du-hoc', 'phan-phoi-san-pham'].includes(x.interestedIn), (x) => { x.interestedIn = 'tu-van-du-hoc'; });
+    ensure((x) => ['tu-van-du-hoc', 'trai-nghiem-stem'].includes(x.interestedIn), (x) => { x.interestedIn = 'tu-van-du-hoc'; });
     ensure((x) => x.interestedIn === 'khac', (x) => { x.interestedIn = 'khac'; });
     for (const s of ['moi', 'da_lien_he', 'hoan_tat']) ensure((x) => x.status === s, (x) => { x.status = s; });
     return out.map((x, i) => {
@@ -88,14 +88,14 @@ await suite(async (b) => {
     };
     const dbInterest = Object.fromEntries((await qr.aggregate([{ $group: { _id: '$interestedIn', n: { $sum: 1 } } }]).toArray()).map((x) => [x._id, x.n]));
     const n = (code) => dbInterest[code] || 0;
-    const GROUPS = { solutions: ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem'], products: ['san-pham-robot'], services: ['tu-van-du-hoc', 'phan-phoi-san-pham'] };
+    const GROUPS = { solutions: ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem'], products: ['san-pham-robot'], services: ['tu-van-du-hoc', 'trai-nghiem-stem'] };
     const groupN = Object.fromEntries(Object.entries(GROUPS).map(([g, codes]) => [g, codes.reduce((s, c) => s + n(c), 0)]));
     const expected = [['Giải pháp STEM', groupN.solutions], ['Sản phẩm', groupN.products], ['Dịch vụ', groupN.services], ['Khác', n('khac')]].map(([label, c]) => ({ label, n: c, pct: Math.round((c / total) * 100) }));
     check('interest pie: the 4 groups (Giải pháp STEM, Sản phẩm, Dịch vụ, Khác), counts + % match DB', JSON.stringify(pieRows('top')) === JSON.stringify(expected), { seed: SEED, page: pieRows('top'), expected });
     const stem = pieRows('solutions');
     check('"Giải pháp STEM" opens to its 5 choices, counts match DB', stem.length === 5 && stem.map((r) => r.n).join() === GROUPS.solutions.map(n).join() && stem.every((r) => r.pct === (groupN.solutions ? Math.round((r.n / groupN.solutions) * 100) : 0)), stem);
     const svc = pieRows('services');
-    check('"Dịch vụ" opens to Tư vấn du học + Phân phối, counts match DB', svc.length === 2 && svc.map((r) => r.n).join() === GROUPS.services.map(n).join(), svc);
+    check('"Dịch vụ" opens to Tư vấn du học + Trải nghiệm STEM, counts match DB', svc.length === 2 && svc.map((r) => r.n).join() === GROUPS.services.map(n).join(), svc);
     const robotLines = await qr.aggregate([{ $match: { interestedIn: 'san-pham-robot' } }, { $unwind: '$details' }, { $match: { $or: [{ 'details.kind': 'product' }, { 'details.labelVi': 'Sản phẩm' }] } }, { $group: { _id: '$details.valueVi', n: { $sum: 1 } } }]).toArray();
     const robots = pieRows('products');
     const named = robotLines.reduce((s, r) => s + r.n, 0);
@@ -119,7 +119,7 @@ await suite(async (b) => {
     // "Yêu cầu theo lĩnh vực": the admin menu's order, never ranked (Sản phẩm robot, the Giải pháp pages, the services, Khác)
     const hbars = [...html.matchAll(/hbar-label">([^<]+)<\/span>[\s\S]*?hbar-value">(\d+)</g)].map((m) => ({ label: m[1].replace(/&amp;/g, '&'), n: Number(m[2]) }));
     const LABELS = { 'san-pham-robot': 'Sản phẩm Robot thông minh', 'giai-phap-stem-lab': 'Tư vấn, thiết kế & triển khai phòng Lab STEM', 'thiet-bi-stem': 'Thiết bị, học liệu, Robot STEM',
-      'workshop-stem': 'Workshop trải nghiệm STEM', 'dao-tao-stem': 'Đào tạo STEM', 'tap-huan-stem': 'Tập huấn & triển khai', 'tu-van-du-hoc': 'Tư vấn du học', 'phan-phoi-san-pham': 'Phân phối sản phẩm công nghệ', khac: 'Khác' };
+      'workshop-stem': 'Workshop trải nghiệm STEM', 'dao-tao-stem': 'Đào tạo STEM', 'tap-huan-stem': 'Tập huấn & triển khai', 'tu-van-du-hoc': 'Tư vấn du học', 'trai-nghiem-stem': 'Trải nghiệm STEM, Robotics & AI', khac: 'Khác' };
     const expectBars = AREAS.map((code) => ({ label: LABELS[code], n: n(code) }));
     check('"Yêu cầu theo lĩnh vực": the 9 areas in the admin menu\'s order (not ranked), each count matching the DB', JSON.stringify(hbars) === JSON.stringify(expectBars), { seed: SEED, hbars, expectBars });
     check('latest list shows 5 newest', (html.match(/class="latest-main"/g) || []).length === 5);
@@ -234,7 +234,7 @@ await suite(async (b) => {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await sleep(600);
     const kb = await ev(`({ view: ${shownView}, rows: [...document.querySelectorAll('[data-pie-view="services"] .legend-label')].map((l) => l.textContent) })`);
-    check('keyboard: Enter on "Dịch vụ" opens its pie (Tư vấn du học, Phân phối)', kb.view === 'services' && kb.rows.length === 2, kb);
+    check('keyboard: Enter on "Dịch vụ" opens its pie (Tư vấn du học, Trải nghiệm STEM)', kb.view === 'services' && kb.rows.length === 2, kb);
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await sleep(150);
     check('Escape goes back, focus on the "Dịch vụ" legend button', await ev(`!document.querySelector('[data-pie-view="top"]').hidden && document.activeElement === document.querySelector('[data-pie-view="top"] .legend-drill[data-drill="services"]')`));

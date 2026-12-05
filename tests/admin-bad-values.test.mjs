@@ -14,7 +14,8 @@ const FIELDS = {
   partner: ['name', 'url', 'slug', 'descriptionVi', 'descriptionEn', 'contacts', 'logo'],
   article: ['titleVi', 'titleEn', 'bodyVi', 'bodyEn', 'published', 'coverImage', 'uploadedBy'],
   service: ['titleVi', 'titleEn', 'summaryVi', 'bodyVi', 'heroImage', 'heroImageEn', 'cardImage', 'remove_heroImage', 'remove_cardImage', 'galleryOrder', 'removeGallery',
-    'cardsPosted', 'cardsTitleVi', 'stepsTitleEn', 'cardTitleVi', 'cardItemsVi', 'cardIcon', 'stepTitleVi', 'packageNameVi', 'packageHighlighted', 'faqQuestionVi', 'questionLabelVi', 'questionType', 'questionOptionsVi'],
+    'cardsPosted', 'cardsTitleVi', 'stepsTitleEn', 'cardTitleVi', 'cardItemsVi', 'cardIcon', 'stepTitleVi', 'packageNameVi', 'packageHighlighted', 'faqQuestionVi', 'questionLabelVi', 'questionType', 'questionOptionsVi',
+    'modulesPosted', 'modulesTitleVi', 'moduleUid', 'moduleTabVi', 'moduleTitleVi', 'moduleTextVi', 'moduleImageOrder__zzm', 'moduleImageRemove__zzm'],
 };
 const REQUIRED = {
   project: { titleVi: MARK },
@@ -53,7 +54,7 @@ await suite(async (b) => {
   const partner = (await d.collection('partners').insertOne({ name: `${MARK} partner`, slug: `${MARK}-partner`.toLowerCase(), order: 0, createdAt: now, updatedAt: now })).insertedId;
   const article = (await d.collection('articles').insertOne({ titleVi: `${MARK} article`, slug: `${MARK}-article`.toLowerCase(), published: false, createdAt: now, updatedAt: now })).insertedId;
   const service = (await d.collection('services').insertOne({ titleVi: `${MARK} service`, slug: `${MARK}-service`.toLowerCase(), heroImage: '/assets/a.jpg', cardImage: '/assets/b.jpg', gallery: ['/assets/c.jpg'],
-    cards: [{ titleVi: 'k', titleEn: '', itemsVi: ['v'], itemsEn: [], icon: 'cpu' }], steps: [], packages: [], faqs: [], testimonials: [], questions: [], order: 99, createdAt: now, updatedAt: now })).insertedId;
+    cards: [{ titleVi: 'k', titleEn: '', itemsVi: ['v'], itemsEn: [], icon: 'cpu' }], modules: [{ uid: 'zzm', titleVi: 'm', images: ['/assets/d.jpg'] }], steps: [], packages: [], faqs: [], testimonials: [], questions: [], order: 99, createdAt: now, updatedAt: now })).insertedId;
 
   const ROUTES = [
     ['project', '/admin/du-an/moi'], ['project', `/admin/du-an/${project}/sua`],

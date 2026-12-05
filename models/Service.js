@@ -35,6 +35,19 @@ const cardSchema = new mongoose.Schema({
   icon: { type: String, enum: CARD_ICONS, default: 'check-circle' },
 }, { _id: false });
 
+// "Chương trình": the service's programmes (modules), shown as tabs, each a title, text and its own photos.
+// uid names the module's upload box in the editor (module__<uid>) and stays the same when modules are reordered.
+const moduleSchema = new mongoose.Schema({
+  uid: { type: String, required: true },
+  tabVi: { type: String, default: '', trim: true }, // short tab name; the title when empty
+  tabEn: { type: String, default: '', trim: true },
+  titleVi: { type: String, default: '', trim: true },
+  titleEn: { type: String, default: '', trim: true },
+  textVi: { type: String, default: '' },
+  textEn: { type: String, default: '' },
+  images: [{ type: String }],
+}, { _id: false });
+
 const testimonialSchema = new mongoose.Schema({
   quoteVi: { type: String, default: '' },
   quoteEn: { type: String, default: '' },
@@ -64,6 +77,9 @@ const serviceSchema = new mongoose.Schema({
   heroImage: { type: String, default: null },
   heroImageEn: { type: String, default: null }, // the English page's main picture (a poster with English text); else heroImage
   cardImage: { type: String, default: null }, // the picture on the Dịch vụ and Trang chủ cards; else heroImage
+  modulesTitleVi: { type: String, default: '', trim: true }, // replaces "Các chương trình trải nghiệm" when filled in
+  modulesTitleEn: { type: String, default: '', trim: true },
+  modules: [moduleSchema],
   cardsTitleVi: { type: String, default: '', trim: true },
   cardsTitleEn: { type: String, default: '', trim: true },
   cards: [cardSchema],

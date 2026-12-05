@@ -111,13 +111,37 @@ const uploadMedia = upload.fields([
   { name: 'videos', maxCount: 5 },
 ]);
 
-// Service form: one hero image + a photo gallery.
-const uploadServiceMedia = upload.fields([
-  { name: 'heroImage', maxCount: 1 },
-  { name: 'heroImageEn', maxCount: 1 },
-  { name: 'cardImage', maxCount: 1 },
-  { name: 'gallery', maxCount: 12 },
-]);
+// Service form: the three pictures, a photo gallery, and the photos of each "Chương trình" row, posted as
+// "module__<uid>" (images only). Files come back grouped by field (req.files.heroImage, req.files['module__ab12'] …),
+// like upload.fields gives them.
+const SERVICE_FIELDS = { heroImage: 1, heroImageEn: 1, cardImage: 1, gallery: 12 };
+const MODULE_PREFIX = 'module__';
+const MODULE_FIELD = /^module__[a-z0-9]{1,16}$/;
+const MODULE_PHOTOS_PER_SAVE = 30;
+const serviceUpload = multer({
+  storage: makeStorage(),
+  limits: { fileSize: useCloudinary ? 100 * 1024 * 1024 : 300 * 1024 * 1024, files: 40 },
+  fileFilter: (req, file, cb) => {
+    if (MODULE_FIELD.test(file.fieldname)) {
+      const ext = path.extname(file.originalname).toLowerCase();
+      return IMAGE_EXTENSIONS.includes(ext) ? cb(null, true) : cb(new Error(`Định dạng file không được hỗ trợ: ${ext}`));
+    }
+    if (!(file.fieldname in SERVICE_FIELDS)) return cb(new Error(`Trường file không hợp lệ: ${file.fieldname}`));
+    fileFilter(req, file, cb);
+  },
+}).any();
+function uploadServiceMedia(req, res, next) {
+  serviceUpload(req, res, (err) => {
+    const grouped = {};
+    (Array.isArray(req.files) ? req.files : []).forEach((file) => { (grouped[file.fieldname] = grouped[file.fieldname] || []).push(file); });
+    req.files = grouped;
+    if (err) return next(err);
+    // One box sent more files than it takes: refused like upload.fields refuses it (the route then drops every file)
+    const over = Object.keys(grouped).find((name) => grouped[name].length > (SERVICE_FIELDS[name] || MODULE_PHOTOS_PER_SAVE));
+    if (over) { const e = new multer.MulterError('LIMIT_UNEXPECTED_FILE', over); return next(e); }
+    next();
+  });
+}
 
 // Solution page editor: any number of "media__<section uid>" fields (images and videos), at most 30 files per save
 const uploadPageMedia = multer({
@@ -217,6 +241,7 @@ module.exports = {
   uploadSingleImage,
   uploadMedia,
   uploadServiceMedia,
+  MODULE_PREFIX,
   uploadPageMedia,
   removeLocalMedia,
   PAGE_MEDIA_PREFIX,

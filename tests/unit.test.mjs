@@ -1,6 +1,6 @@
 // Unit tests: the small helpers in lib/ on their own (no browser, no database)
 import { check, result } from './lib/check.mjs';
-import { appRequire } from './lib/index.mjs';
+import { appRequire, ROOT } from './lib/index.mjs';
 
 const { isValidEmail, isValidPhone, isNonEmpty } = appRequire('./lib/validators.js');
 const { escapeHtml, excerpt, slugify, parseContacts, toPlainText } = appRequire('./lib/text.js');
@@ -663,6 +663,46 @@ check('login limit: keys are case-insensitive', lt.keyFor('email', ' An@Truong.V
     DU_HOC_CONTENT.cards.length === 5 && DU_HOC_CONTENT.cards.every((c) => CARD_ICONS.includes(c.icon) && c.titleVi && c.titleEn && c.itemsVi.length === c.itemsEn.length && c.itemsVi.length <= LIMITS.cardItems)
     && DU_HOC_CONTENT.steps.length === 5 && DU_HOC_CONTENT.steps.every((s) => s.titleVi && s.titleEn && s.textVi && s.textEn)
     && ['heroImage', 'heroImageEn', 'cardImage'].every((k) => DU_HOC_CONTENT[k].startsWith('/assets/dich-vu/du-hoc/')));
+}
+
+// Service editor "Chương trình": programmes with their own photos (lib/service-content.js parseServiceSections)
+{
+  const { parseServiceSections, LIMITS, TRAI_NGHIEM_CONTENT, STARTER_QUESTIONS } = appRequire('./lib/service-content.js');
+  const { existsSync } = await import('node:fs');
+  const t = (key, vars) => `${key} ${JSON.stringify(vars || {})}`;
+  const photos = { abc: ['/a.jpg', '/b.jpg'], def: ['/c.jpg'] };
+  const parse = (body) => parseServiceSections(body, t, { modulePhotos: (uid) => photos[uid] || [] });
+  const rows = (list) => Object.fromEntries(['Uid', 'TabVi', 'TabEn', 'TitleVi', 'TitleEn', 'TextVi', 'TextEn'].map((f) => ['module' + f, list.map((r) => r[f] || '')]));
+
+  check('programmes: not read unless the panel was sent (an older form keeps them)', !('modules' in parse({ moduleTitleVi: 'x' }).data));
+  check('programmes: a panel with no rows means "no programmes"', JSON.stringify(parse({ modulesPosted: '1' }).data.modules) === '[]');
+  const ok = parse({ modulesPosted: '1', ...rows([{ Uid: 'abc', TitleVi: ' A ', TextVi: 'x\r\n- y' }, { Uid: 'zz', TitleVi: '' }, { Uid: 'def', TabVi: 'Ngắn', TitleVi: 'B', TitleEn: 'Bee' }]) });
+  check('programmes: rows in order with their photos, text kept as plain text, an empty row skipped',
+    JSON.stringify(ok.data.modules) === JSON.stringify([
+      { uid: 'abc', tabVi: '', tabEn: '', titleVi: 'A', titleEn: '', textVi: 'x\n- y', textEn: '', images: ['/a.jpg', '/b.jpg'] },
+      { uid: 'def', tabVi: 'Ngắn', tabEn: '', titleVi: 'B', titleEn: 'Bee', textVi: '', textEn: '', images: ['/c.jpg'] }]) && ok.errors.length === 0, ok);
+  const dup = parse({ modulesPosted: '1', ...rows([{ Uid: 'abc', TitleVi: 'A' }, { Uid: 'abc', TitleVi: 'A2' }, { Uid: 'Bad id!', TitleVi: 'C' }]) });
+  check('programmes: a repeated or malformed id gets a new one, and no photos it doesn\'t own',
+    dup.data.modules.length === 3 && new Set(dup.data.modules.map((m) => m.uid)).size === 3 && dup.data.modules[0].uid === 'abc'
+      && dup.data.modules.slice(1).every((m) => /^[a-z0-9]{1,16}$/.test(m.uid) && m.images.length === 0), dup.data.modules);
+  const noTitle = parse({ modulesPosted: '1', ...rows([{ Uid: 'abc' }]) });
+  check('programmes: one with photos but no title is refused, on the "Chương trình" tab', noTitle.errors.length === 1 && noTitle.errors[0].tab === 'modules' && noTitle.errors[0].text.startsWith('admin.services.errModuleTitle'), noTitle.errors);
+  const many = parse({ modulesPosted: '1', ...rows(Array.from({ length: LIMITS.modules + 1 }, (_, i) => ({ Uid: 'm' + i, TitleVi: 't' }))) });
+  const lots = parseServiceSections({ modulesPosted: '1', ...rows([{ Uid: 'abc', TitleVi: 't', TabVi: 'x'.repeat(LIMITS.heading + 1) }]) }, t, { modulePhotos: () => Array(LIMITS.modulePhotos + 1).fill('/p.jpg') });
+  check(`programmes: at most ${LIMITS.modules}, ${LIMITS.modulePhotos} photos each, a tab name of ${LIMITS.heading} characters`,
+    many.errors.some((e) => e.text.startsWith('admin.services.errTooManyModules')) && lots.errors.some((e) => e.text.startsWith('admin.services.errTooManyModulePhotos'))
+      && lots.errors.some((e) => e.text.startsWith('admin.services.errHeadingTooLong')), [many.errors, lots.errors]);
+  const odd = parse({ modulesPosted: { x: 'y' }, moduleUid: { a: 'abc' }, moduleTitleVi: { a: 'b' }, modulesTitleVi: ['  Đầu  ', 'hai'] });
+  check('programmes: objects instead of values are read as empty, a repeated heading keeps its first value', JSON.stringify(odd.data.modules) === '[]' && odd.data.modulesTitleVi === 'Đầu', odd);
+
+  const all = TRAI_NGHIEM_CONTENT.modules.flatMap((m) => m.images).concat([TRAI_NGHIEM_CONTENT.heroImage, TRAI_NGHIEM_CONTENT.cardImage]);
+  check('Trải nghiệm STEM content: 3 programmes in both languages (Robotics AI without photos yet), 8 + 15 photos, every picture file shipped',
+    TRAI_NGHIEM_CONTENT.modules.length === 3 && TRAI_NGHIEM_CONTENT.modules.every((m) => /^[a-z0-9]{1,16}$/.test(m.uid) && m.titleVi && m.titleEn && m.tabVi && m.tabEn && m.textVi && m.textEn)
+      && TRAI_NGHIEM_CONTENT.modules.map((m) => m.images.length).join() === '0,8,15' && all.every((p) => p.startsWith('/assets/dich-vu/trai-nghiem-stem/') && existsSync(`${ROOT}public${p}`)),
+    all.filter((p) => !existsSync(`${ROOT}public${p}`)));
+  const q = STARTER_QUESTIONS['trai-nghiem-stem'];
+  check('Trải nghiệm STEM form: the programme (required), age, participants, province; choices in both languages',
+    q.map((x) => x.key).join() === 'program,level,participants,province' && q[0].required && q[0].options.length === 4 && q.every((x) => x.type !== 'choice' || x.options.every((o) => o.vi && o.en)), q);
 }
 
 process.exit(result() ? 1 : 0);

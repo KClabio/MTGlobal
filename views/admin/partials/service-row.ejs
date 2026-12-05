@@ -3,7 +3,7 @@
   const it = item || {};
   const L = (key) => t('admin.services.' + key);
   const textOptions = (lang) => (it['optionsText' + lang] !== undefined ? it['optionsText' + lang] : (it.options || []).map((o) => o[lang.toLowerCase()]).filter(Boolean).join('\n'));
-  const rowTitle = { card: 'rowCard', step: 'rowStep', package: 'rowPackage', faq: 'rowFaq', testimonial: 'rowTestimonial', question: 'rowQuestion' }[kind];
+  const rowTitle = { module: 'rowModule', card: 'rowCard', step: 'rowStep', package: 'rowPackage', faq: 'rowFaq', testimonial: 'rowTestimonial', question: 'rowQuestion' }[kind];
   const CARD_ICONS = typeof cardIcons !== 'undefined' ? cardIcons : []; // models/Service.js CARD_ICONS, from renderServiceForm
 %>
 <div class="row-card" data-row>
@@ -18,7 +18,42 @@
     <button type="button" class="btn btn-danger-ghost btn-sm" data-remove-row><%= t('admin.common.remove') %></button>
   </div>
 
-  <% if (kind === 'card') { %>
+  <% if (kind === 'module') { const uid = it.uid || ''; %>
+    <%# uid: empty in the template, set by admin.js when the row is added (it names the upload box module__<uid>) %>
+    <input type="hidden" name="moduleUid" value="<%= uid %>" data-new-uid>
+    <div class="form-row">
+      <div class="form-group"><label><%= L('moduleTitleVi') %></label><input class="form-control" name="moduleTitleVi" value="<%= it.titleVi || '' %>"></div>
+      <div class="form-group"><label><%= L('moduleTitleEn') %></label><input class="form-control" name="moduleTitleEn" value="<%= it.titleEn || '' %>"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label><%= L('moduleTabVi') %></label><input class="form-control" name="moduleTabVi" value="<%= it.tabVi || '' %>"></div>
+      <div class="form-group"><label><%= L('moduleTabEn') %></label><input class="form-control" name="moduleTabEn" value="<%= it.tabEn || '' %>"></div>
+    </div>
+    <p class="form-hint" style="margin-top:-10px;"><%= L('moduleTabHint') %></p>
+    <div class="form-row">
+      <div class="form-group"><label><%= L('moduleTextVi') %></label><textarea class="form-control" name="moduleTextVi" rows="7"><%= it.textVi || '' %></textarea></div>
+      <div class="form-group"><label><%= L('moduleTextEn') %></label><textarea class="form-control" name="moduleTextEn" rows="7"><%= it.textEn || '' %></textarea></div>
+    </div>
+    <p class="form-hint" style="margin-top:-10px;"><%= L('moduleTextHint') %></p>
+    <div class="form-group">
+      <label><%= L('modulePhotos') %></label>
+      <% if ((it.images || []).length) { %>
+        <div class="media-thumb-list" style="margin-bottom:12px;" data-photo-sort>
+          <% it.images.forEach(function (img) { %>
+            <div class="media-thumb" tabindex="0" aria-label="<%= t('admin.common.photoMove') %>">
+              <input type="hidden" name="moduleImageOrder__<%= uid %>" value="<%= img %>">
+              <img src="<%= img %>" alt="" draggable="false">
+              <label><input type="checkbox" name="moduleImageRemove__<%= uid %>" value="<%= img %>"> <%= t('admin.common.remove') %></label>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+      <label class="form-hint" style="display:block;margin-bottom:6px;"><%= L('modulePhotosAdd') %>
+        <input class="form-control" type="file" accept="image/*" multiple name="module__<%= uid %>" data-uid-name="module__" style="margin-top:6px;">
+      </label>
+    </div>
+
+  <% } else if (kind === 'card') { %>
     <div class="form-row">
       <div class="form-group"><label><%= L('cardTitleVi') %></label><input class="form-control" name="cardTitleVi" value="<%= it.titleVi || '' %>"></div>
       <div class="form-group"><label><%= L('cardTitleEn') %></label><input class="form-control" name="cardTitleEn" value="<%= it.titleEn || '' %>"></div>

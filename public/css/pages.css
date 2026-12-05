@@ -329,6 +329,35 @@ html:not(.js) button.media-tabpanel-full { display: none; } /* without JS its <n
 .profile-card-list li { position: relative; padding-left: 26px; font-size: .94rem; color: var(--mtg-ink); }
 .profile-card-list li::before { content: '✓'; position: absolute; left: 0; top: .15em; width: 18px; height: 18px; border-radius: 50%; background: var(--tone-tint); color: var(--tone-ink); font-size: .72rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 
+/* Service "Chương trình": tabs (the Giải pháp pills, left-aligned) over one programme at a time. Each panel: a card in
+   its own colour with the title, the text (paragraphs, "- " lists) and a photo grid; "Xem thêm N ảnh" opens the rest. */
+.module-tabs .media-tablist { justify-content: flex-start; margin-bottom: 16px; }
+.module-tabs .media-tab { max-width: 100%; text-align: left; line-height: 1.3; }
+.module-panel { --tone-tint: var(--mtg-info-tint); --tone-ink: var(--mtg-info-ink);
+  display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 22px 24px; background: var(--mtg-surface);
+  border: 1px solid var(--mtg-border); border-top: 4px solid var(--tone-ink); border-radius: var(--mtg-radius); box-shadow: var(--mtg-shadow); }
+.module-panel + .module-panel { margin-top: 24px; } /* without JS (and in print) the programmes stand one under another */
+.module-tabs.is-tabbed .module-panel + .module-panel { margin-top: 0; }
+.module-panel.tone-green { --tone-tint: var(--mtg-green-tint); --tone-ink: var(--mtg-green-ink); }
+.module-panel.tone-orange { --tone-tint: var(--mtg-orange-tint); --tone-ink: var(--mtg-orange-ink); }
+.module-panel.tone-violet { --tone-tint: var(--mtg-violet-tint); --tone-ink: var(--mtg-violet-ink); }
+.module-panel.tone-teal { --tone-tint: var(--mtg-teal-tint); --tone-ink: var(--mtg-teal-ink); }
+.module-title { margin: 0; font-size: 1.2rem; line-height: 1.35; color: var(--mtg-heading); overflow-wrap: anywhere; }
+.module-text { margin: 0; overflow-wrap: anywhere; } /* the panel's gap spaces it, not the prose margin */
+.module-text > :first-child { margin-top: 0; }
+.module-text > :last-child { margin-bottom: 0; }
+.module-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.module-photos .media-figure { margin: 0; }
+.module-more > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--mtg-border);
+  border-radius: 999px; background: var(--mtg-surface); color: var(--tone-ink); font-weight: 600; cursor: pointer; list-style: none; }
+.module-more > summary::-webkit-details-marker { display: none; }
+.module-more > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform calc(180ms * var(--anim, 1)) ease; }
+.module-more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.module-more > summary:hover { border-color: var(--tone-ink); }
+.module-more > summary:focus-visible { outline: 2px solid var(--mtg-blue); outline-offset: 2px; }
+.module-more[open] > .module-photos { margin-top: 12px; }
+
 /* ---- Hỗ trợ (/ho-tro): topic tiles, groups of questions (the .faq-item folds above), "Vẫn cần hỗ trợ?" band ---- */
 .help-page .container { max-width: 960px; }
 .help-topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 44px; }
@@ -390,6 +419,9 @@ html:not(.js) button.media-tabpanel-full { display: none; } /* without JS its <n
   /* Service cards: one column */
   .profile-cards { grid-template-columns: 1fr; gap: 12px; }
   .profile-card { padding: 16px; }
+  /* Service programmes: photos two by two */
+  .module-panel { padding: 16px; }
+  .module-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 
 /* ---- Printing: the whole page, nothing to click. Every photo tab and equipment part is shown (main.js opens the folds
@@ -404,4 +436,9 @@ html:not(.js) button.media-tabpanel-full { display: none; } /* without JS its <n
   .js .process-trail .trail-node, .js .process-trail .trail-body, .js .process-trail .trail-step .trail-body::before { opacity: 1 !important; transform: none !important; }
   .service-hero-media { box-shadow: none; }
   .profile-card { break-inside: avoid; box-shadow: none; }
+  .module-tabs .module-panel[hidden] { display: flex !important; }
+  .module-tabs.is-tabbed .module-panel + .module-panel { margin-top: 24px; }
+  .module-panel { box-shadow: none; }
+  .module-more > summary { display: none; }
+  .module-photos .media-figure { break-inside: avoid; }
 }

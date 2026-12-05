@@ -1517,7 +1517,7 @@ document.addEventListener('contextmenu', function (e) {
 (function () {
   var opened = [];
   window.addEventListener('beforeprint', function () {
-    document.querySelectorAll('details.solution-fold:not([open]), details.card-more:not([open])').forEach(function (fold) {
+    document.querySelectorAll('details.solution-fold:not([open]), details.card-more:not([open]), details.module-more:not([open])').forEach(function (fold) {
       fold.open = true;
       opened.push(fold);
     });

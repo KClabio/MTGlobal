@@ -13,7 +13,7 @@
     "solutionTraining": "Tập huấn & triển khai",
     "services": "Dịch vụ",
     "serviceStudyAbroad": "Tư vấn du học",
-    "serviceDistribution": "Phân phối sản phẩm công nghệ",
+    "serviceExperience": "Trải nghiệm STEM, Robotics & AI",
     "news": "Tin tức",
     "about": "Về MTG",
     "contact": "Liên hệ",
@@ -120,7 +120,7 @@
       "tap-huan-stem": "Tập huấn & triển khai",
       "san-pham-robot": "Sản phẩm Robot thông minh",
       "tu-van-du-hoc": "Tư vấn du học",
-      "phan-phoi-san-pham": "Phân phối sản phẩm công nghệ",
+      "trai-nghiem-stem": "Trải nghiệm STEM, Robotics & AI",
       "khac": "Khác"
     },
     "interestGroup": {
@@ -313,7 +313,7 @@
       "san-pham-robot": "Sản phẩm Robot thông minh",
       "giai-phap-stem-lab": "Tư vấn, thiết kế & triển khai phòng Lab STEM",
       "tu-van-du-hoc": "Tư vấn du học",
-      "phan-phoi-san-pham": "Phân phối sản phẩm công nghệ",
+      "trai-nghiem-stem": "Trải nghiệm STEM, Robotics & AI",
       "khac": "Khác",
       "thiet-bi-stem": "Thiết bị, học liệu, Robot STEM",
       "workshop-stem": "Workshop trải nghiệm STEM",
@@ -573,7 +573,25 @@
       "errCardTitle": "Thẻ nội dung – thẻ {n}: cần có tiêu đề.",
       "errTooManyCardItems": "Thẻ nội dung – thẻ {n}: tối đa {max} dòng mỗi danh sách.",
       "errTooManyCards": "Tối đa {max} thẻ nội dung.",
-      "errHeadingTooLong": "Tiêu đề khối dài tối đa {max} ký tự."
+      "errHeadingTooLong": "Tiêu đề khối dài tối đa {max} ký tự.",
+      "tabModules": "Chương trình",
+      "hintModules": "Các chương trình (mô-đun) của dịch vụ, hiện trên trang dạng các thẻ chọn, mỗi lần một chương trình: tên ngắn trên thẻ, tiêu đề, mô tả và ảnh riêng. Trang hiện 6 ảnh đầu, các ảnh còn lại sau nút \"Xem thêm\". Kéo ảnh để đổi thứ tự.",
+      "addModule": "Thêm chương trình",
+      "rowModule": "Chương trình",
+      "moduleTabVi": "Tên ngắn trên thẻ (Tiếng Việt)",
+      "moduleTabEn": "Tên ngắn trên thẻ (Tiếng Anh)",
+      "moduleTabHint": "Để trống: thẻ hiện tiêu đề.",
+      "moduleTitleVi": "Tiêu đề (Tiếng Việt)",
+      "moduleTitleEn": "Tiêu đề (Tiếng Anh)",
+      "moduleTextVi": "Mô tả (Tiếng Việt)",
+      "moduleTextEn": "Mô tả (Tiếng Anh)",
+      "moduleTextHint": "Để một dòng trống giữa các đoạn. Dòng bắt đầu bằng \"- \" thành danh sách.",
+      "modulePhotos": "Ảnh của chương trình",
+      "modulePhotosAdd": "Thêm ảnh (chọn được nhiều ảnh, tối đa 30 ảnh mỗi chương trình)",
+      "countModules": "{n} chương trình",
+      "errModuleTitle": "Chương trình {n}: cần có tiêu đề.",
+      "errTooManyModules": "Tối đa {max} chương trình.",
+      "errTooManyModulePhotos": "Chương trình {n}: tối đa {max} ảnh."
     },
     "partners": {
       "title": "Đối tác đồng hành",
@@ -1012,7 +1030,10 @@
     "galleryTitle": "Hình ảnh",
     "testimonialsTitle": "Khách hàng nói gì",
     "packageField": "Gói quan tâm",
-    "cardsTitle": "Điểm nổi bật"
+    "cardsTitle": "Điểm nổi bật",
+    "modulesTitle": "Các chương trình trải nghiệm",
+    "morePhotos": "Xem thêm {n} ảnh",
+    "photoAlt": "{title} – ảnh {n}"
   },
   "projectLevels": {
     "thcs": "THCS",

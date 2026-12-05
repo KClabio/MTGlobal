@@ -15,7 +15,7 @@ const { upsertRobotStem } = require('./add-robot-stem');
 const { addStairRobotMedia } = require('./add-stair-robot-media');
 const { resetSolutionPage, SLUGS: SOLUTION_SLUGS } = require('../lib/solution-pages');
 const { migrateBanners } = require('./migrate-banners');
-const { STARTER_QUESTIONS, DU_HOC_CONTENT } = require('../lib/service-content');
+const { STARTER_QUESTIONS, DU_HOC_CONTENT, TRAI_NGHIEM_CONTENT } = require('../lib/service-content');
 
 const SOURCE_DIR = path.join(__dirname, '..', 'source-assets');
 const PPTX_PATH = path.join(SOURCE_DIR, 'pptx', 'MTG - giải pháp LAB STEM (1).pptx');
@@ -234,12 +234,10 @@ const SERVICES = [
     order: 0,
   },
   {
-    slug: 'phan-phoi-san-pham',
-    titleVi: 'Phân phối sản phẩm công nghệ', titleEn: 'Tech Product Distribution',
-    summaryVi: 'Phân phối và thương mại hóa các sản phẩm công nghệ, thiết bị STEM/Robotics.',
-    summaryEn: 'Distribution and commercialization of technology products and STEM/robotics equipment.',
-    bodyVi: '<p>MTG là đơn vị phân phối và thương mại hóa các sản phẩm công nghệ, bao gồm thiết bị STEM/Robotics và các giải pháp công nghệ khác, hướng tới đối tác bán lẻ, trường học và doanh nghiệp. Liên hệ với chúng tôi để biết thêm về danh mục sản phẩm và chính sách hợp tác phân phối.</p>',
-    bodyEn: '<p>MTG distributes and commercializes technology products, including STEM/robotics equipment and other technology solutions, for retail partners, schools, and businesses. Contact us to learn more about our product catalog and distribution partnership terms.</p>',
+    slug: 'trai-nghiem-stem',
+    titleVi: 'Trải nghiệm STEM, Robotics & AI', titleEn: 'STEM, Robotics & AI Experiences',
+    // Text, pictures and the three programmes (lib/service-content.js)
+    ...TRAI_NGHIEM_CONTENT,
     order: 1,
   },
 ];
@@ -310,7 +308,7 @@ async function main() {
     });
   }
 
-  console.log('Đang tạo dịch vụ (Tư vấn du học, Phân phối sản phẩm công nghệ)...');
+  console.log('Đang tạo dịch vụ (Tư vấn du học, Trải nghiệm STEM, Robotics & AI)...');
   for (const s of SERVICES) {
     await Service.create({ ...s, bodyVi: toPlainText(s.bodyVi), bodyEn: toPlainText(s.bodyEn), questions: STARTER_QUESTIONS[s.slug] || [] });
   }

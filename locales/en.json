@@ -13,7 +13,7 @@
     "solutionTraining": "Training & rollout",
     "services": "Services",
     "serviceStudyAbroad": "Study Abroad Consulting",
-    "serviceDistribution": "Tech Product Distribution",
+    "serviceExperience": "STEM, Robotics & AI Experiences",
     "news": "News",
     "about": "About MTG",
     "contact": "Contact",
@@ -120,7 +120,7 @@
       "tap-huan-stem": "Training & rollout",
       "san-pham-robot": "Smart Robot Products",
       "tu-van-du-hoc": "Study Abroad Consulting",
-      "phan-phoi-san-pham": "Tech Product Distribution",
+      "trai-nghiem-stem": "STEM, Robotics & AI Experiences",
       "khac": "Other"
     },
     "interestGroup": {
@@ -313,7 +313,7 @@
       "san-pham-robot": "Smart Robot Products",
       "giai-phap-stem-lab": "STEM Lab consulting, design & deployment",
       "tu-van-du-hoc": "Study Abroad Consulting",
-      "phan-phoi-san-pham": "Tech Product Distribution",
+      "trai-nghiem-stem": "STEM, Robotics & AI Experiences",
       "khac": "Other",
       "thiet-bi-stem": "Equipment, learning materials & STEM robots",
       "workshop-stem": "Hands-on STEM workshops",
@@ -573,7 +573,25 @@
       "errCardTitle": "Content cards – card {n}: needs a title.",
       "errTooManyCardItems": "Content cards – card {n}: at most {max} lines in each list.",
       "errTooManyCards": "At most {max} content cards.",
-      "errHeadingTooLong": "A block heading can be at most {max} characters."
+      "errHeadingTooLong": "A block heading can be at most {max} characters.",
+      "tabModules": "Programmes",
+      "hintModules": "The service's programmes (modules), shown on the page as tabs, one programme at a time: a short tab name, a title, a description and its own photos. The page shows the first 6 photos; the rest open under \"See more\". Drag photos to change their order.",
+      "addModule": "Add programme",
+      "rowModule": "Programme",
+      "moduleTabVi": "Short tab name (Vietnamese)",
+      "moduleTabEn": "Short tab name (English)",
+      "moduleTabHint": "Empty: the tab shows the title.",
+      "moduleTitleVi": "Title (Vietnamese)",
+      "moduleTitleEn": "Title (English)",
+      "moduleTextVi": "Description (Vietnamese)",
+      "moduleTextEn": "Description (English)",
+      "moduleTextHint": "Leave an empty line between paragraphs. Lines starting with \"- \" become a list.",
+      "modulePhotos": "Programme's photos",
+      "modulePhotosAdd": "Add photos (several at once, at most 30 per programme)",
+      "countModules": "{n} programmes",
+      "errModuleTitle": "Programme {n}: needs a title.",
+      "errTooManyModules": "At most {max} programmes.",
+      "errTooManyModulePhotos": "Programme {n}: at most {max} photos."
     },
     "partners": {
       "title": "Partners",
@@ -1012,7 +1030,10 @@
     "galleryTitle": "Photos",
     "testimonialsTitle": "What our clients say",
     "packageField": "Package of interest",
-    "cardsTitle": "Highlights"
+    "cardsTitle": "Highlights",
+    "modulesTitle": "Our programmes",
+    "morePhotos": "See {n} more photos",
+    "photoAlt": "{title} – photo {n}"
   },
   "projectLevels": {
     "thcs": "Lower secondary",

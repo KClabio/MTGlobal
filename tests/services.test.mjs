@@ -131,7 +131,7 @@ await suite(async (b) => {
     check('Liên hệ still shows the dropdown and posts to /lien-he', html.includes('name="interestedIn"') && html.includes('action="/lien-he"'));
     const groups = [...html.matchAll(/<optgroup label="([^"]+)">([\s\S]*?)<\/optgroup>/g)].map((m) => [m[1], [...m[2].matchAll(/value="([^"]+)"/g)].map((v) => v[1])]);
     check('"Bạn quan tâm đến": Giải pháp STEM (5) · Sản phẩm (robots) · Dịch vụ (2), then Khác',
-      JSON.stringify(groups) === JSON.stringify([['Giải pháp STEM', ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem']], ['Sản phẩm', ['san-pham-robot']], ['Dịch vụ', ['tu-van-du-hoc', 'phan-phoi-san-pham']]])
+      JSON.stringify(groups) === JSON.stringify([['Giải pháp STEM', ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem']], ['Sản phẩm', ['san-pham-robot']], ['Dịch vụ', ['tu-van-du-hoc', 'trai-nghiem-stem']]])
       && /<\/optgroup>\s*<option value="khac"/.test(html), groups);
     for (const [topic, label] of [['workshop-stem', 'Workshop trải nghiệm STEM'], ['dao-tao-stem', 'Đào tạo STEM'], ['tap-huan-stem', 'Tập huấn &amp; triển khai'], ['nonsense', 'Khác']]) {
       const pre = await get(`/lien-he?quan_tam=${topic}`);
@@ -513,11 +513,11 @@ await suite(async (b) => {
     const { nav, shot } = b;
     await nav('/dich-vu', 200);
     const svc = await ev(`({ cards: [...document.querySelectorAll('.service-cards .card')].map((c) => ({ href: c.getAttribute('href'), art: !!c.querySelector('.card-media.is-art svg'), img: !!c.querySelector('.card-media img'), title: c.querySelector('h3').textContent })), band: !!document.querySelector('.cta-band .cta-band-btn[href="/lien-he"]'), banner: (document.querySelector('.page-banner p, .page-hero p') || {}).textContent })`);
-    // Study abroad shows its card picture (or main picture) once it has one, else colour art; distribution its built-in picture
+    // Study abroad shows its card picture (or main picture) once it has one, else colour art; Trải nghiệm STEM its card picture
     const studyAbroad = await (await db()).collection('services').findOne({ slug: 'tu-van-du-hoc' });
     const hasPicture = !!(studyAbroad && (studyAbroad.cardImage || studyAbroad.heroImage));
     check('/dich-vu: a card per service (study abroad: picture or colour art, as saved) and the consultation band', svc.cards.length === 2
-      && svc.cards.some((c) => c.href === '/dich-vu/tu-van-du-hoc' && (hasPicture ? c.img && !c.art : c.art)) && svc.cards.some((c) => c.href === '/dich-vu/phan-phoi-san-pham' && c.img) && svc.band, { hasPicture, svc });
+      && svc.cards.some((c) => c.href === '/dich-vu/tu-van-du-hoc' && (hasPicture ? c.img && !c.art : c.art)) && svc.cards.some((c) => c.href === '/dich-vu/trai-nghiem-stem' && c.img) && svc.band, { hasPicture, svc });
     await shot('dich-vu-1280', true);
     await b.setCookie('theme', 'dark'); await nav('/dich-vu', 200); await shot('dich-vu-dark'); await b.setCookie('theme', 'light');
     await nav('/', 300);
@@ -563,5 +563,138 @@ await suite(async (b) => {
     }
     await b.reducedMotion(false);
     await b.viewport(1280, 900);
+  });
+
+  await part(b, 'Trải nghiệm STEM: programmes in tabs, their photos, the old address', async () => {
+    const { nav, shot, clickAt, key } = b;
+    const services = (await db()).collection('services');
+    const { TRAI_NGHIEM_CONTENT } = appRequire('./lib/service-content.js');
+    const svc = await services.findOne({ slug: 'trai-nghiem-stem' });
+    check('the service exists under its new address', !!svc);
+    if (!svc) return;
+    await restoreLater('services', { _id: svc._id });
+    // The three programmes as shipped, plus a fourth with a long name and long words (phone width with real data)
+    const LONG = { uid: 'zzlong', tabVi: 'ZZ Trải nghiệm STEM thủ công mỹ nghệ kết hợp khoa học kỹ thuật và robotics nâng cao', tabEn: '',
+      titleVi: 'ZZ Chương trình trải nghiệm STEM thủ công mỹ nghệ kết hợp khoa học kỹ thuật và robotics dành cho học sinh trung học',
+      titleEn: '', textVi: 'ZZ Mô tả dài: https://www.example.com/trai-nghiem-stem/thu-cong-my-nghe-khoa-hoc-ky-thuat-robotics\n\n- Hoạt động một\n- Hoạt động hai',
+      textEn: '', images: TRAI_NGHIEM_CONTENT.modules[1].images.slice(0, 2) };
+    const MODULES = [...TRAI_NGHIEM_CONTENT.modules, LONG];
+    await services.updateOne({ _id: svc._id }, { $set: { modules: MODULES, modulesTitleVi: TRAI_NGHIEM_CONTENT.modulesTitleVi, modulesTitleEn: TRAI_NGHIEM_CONTENT.modulesTitleEn } });
+    const farm = MODULES[2];
+
+    // The old address moves along (301), with its query
+    const old = await fetch(`${BASE}/dich-vu/phan-phoi-san-pham?lang=en`, { redirect: 'manual' });
+    check('old address /dich-vu/phan-phoi-san-pham: 301 to /dich-vu/trai-nghiem-stem (query kept)', old.status === 301 && old.headers.get('location') === '/dich-vu/trai-nghiem-stem?lang=en', { status: old.status, location: old.headers.get('location') });
+    const menu = await (await fetch(`${BASE}/?lang=vi`)).text();
+    check('menu: "Trải nghiệm STEM, Robotics & AI" links the new address, nothing links the old one', menu.includes('href="/dich-vu/trai-nghiem-stem">Trải nghiệm STEM, Robotics &amp; AI</a>') && !menu.includes('phan-phoi-san-pham'));
+
+    const state = () => ev(`(() => {
+      const wrap = document.querySelector('.service-modules [data-media-tabs]');
+      const tabs = [...wrap.querySelectorAll('[role="tab"]')];
+      const panels = [...wrap.querySelectorAll('[role="tabpanel"]')];
+      const shown = panels.filter((p) => !p.hidden && p.getBoundingClientRect().height > 0);
+      const p = shown[0];
+      // Chrome still measures what sits in a closed <details>, so photos in a closed "Xem thêm" don't count as shown
+      const visiblePhotos = p ? [...p.querySelectorAll('.module-photos .media-figure')].filter((f) => f.getBoundingClientRect().height > 0 && !f.closest('details:not([open])')) : [];
+      const list = wrap.querySelector('[role="tablist"]');
+      return { heading: document.querySelector('.service-modules h2').textContent.trim(), listShown: !list.hidden && list.getBoundingClientRect().height > 0,
+        tabs: tabs.map((t) => t.textContent.trim()), selected: tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true'),
+        focused: tabs.indexOf(document.activeElement), shown: shown.map((s) => panels.indexOf(s)),
+        title: p && p.querySelector('.module-title').textContent.trim(), photos: visiblePhotos.length,
+        cols: p && p.querySelector('.module-photos') ? getComputedStyle(p.querySelector('.module-photos')).gridTemplateColumns.split(' ').length : 0,
+        more: p && p.querySelector('.module-more summary') ? p.querySelector('.module-more summary').textContent.trim() : null,
+        wide: document.documentElement.scrollWidth > innerWidth,
+        overflow: [...document.querySelectorAll('.service-modules *')].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).length };
+    })()`);
+
+    await b.viewport(1280, 900);
+    await nav('/dich-vu/trai-nghiem-stem?lang=vi', 300);
+    let s = await state();
+    check('1280 px: heading, 4 tabs with the short names, the first open (Robotics & AI: text only, no photos)',
+      s.heading === 'Các chương trình trải nghiệm' && s.listShown && s.tabs.length === 4 && s.tabs[0] === 'Robotics & AI' && s.tabs[2] === 'Nông nghiệp thông minh'
+      && s.selected === 0 && s.shown.join() === '0' && s.title === 'Trải nghiệm STEM – Robotics AI' && s.photos === 0 && s.more === null, s);
+
+    // A real click on the farm tab: its panel, 6 photos in 3 columns and "Xem thêm 9 ảnh", which opens the other 9
+    await clickAt('.service-modules [role="tab"]:nth-child(3)'); await sleep(400);
+    s = await state();
+    check('click "Nông nghiệp thông minh": only its panel, 6 photos in 3 columns, "Xem thêm 9 ảnh"',
+      s.selected === 2 && s.shown.join() === '2' && s.title === farm.titleVi && s.photos === 6 && s.cols === 3 && s.more === 'Xem thêm 9 ảnh', s);
+    await shot('trai-nghiem-farm-1280');
+    await clickAt('.service-modules [role="tabpanel"]:not([hidden]) .module-more summary'); await sleep(300);
+    s = await state();
+    check('"Xem thêm 9 ảnh" shows all 15 farm photos', s.photos === 15, s);
+
+    // Keyboard: arrows and Home/End move between tabs (real key presses on the focused tab)
+    await ev(`document.querySelector('.service-modules [role="tab"][aria-selected="true"]').focus()`);
+    await key('ArrowRight', 'ArrowRight', 39); await sleep(200);
+    s = await state();
+    check('→ on a tab: the next programme, focus on its tab', s.selected === 3 && s.focused === 3 && s.shown.join() === '3', s);
+    await key('ArrowRight', 'ArrowRight', 39); await sleep(200);
+    const wrapped = await state();
+    await key('End', 'End', 35); await sleep(200);
+    const end = await state();
+    await key('Home', 'Home', 36); await sleep(200);
+    s = await state();
+    check('→ on the last tab wraps to the first; End / Home go to the last / first', wrapped.selected === 0 && end.selected === 3 && s.selected === 0 && s.focused === 0, { wrapped, end, s });
+
+    // A photo opens larger in the page's picture box
+    await clickAt('.service-modules [role="tab"]:nth-child(2)'); await sleep(400);
+    await clickAt('.service-modules [role="tabpanel"]:not([hidden]) .module-photos .media-zoom');
+    await sleep(500);
+    const box = await ev(`(() => { const d = document.querySelector('dialog.plan-zoom[open]'); return d ? { title: d.querySelector('.plan-zoom-title').textContent, src: (d.querySelector('img') || {}).getAttribute && d.querySelector('img').getAttribute('src') } : null; })()`);
+    check('a click on a programme photo opens it larger, titled with the programme and the photo number', !!box && box.title.startsWith('Trải nghiệm STEM thủ công mỹ nghệ') && /ảnh 1$/.test(box.title) && /phu-huynh-cung-be/.test(box.src || ''), box);
+    await key('Escape', 'Escape', 27); await sleep(300);
+
+    // Phone width, with the long programme open: nothing wider than the screen, photos two by two
+    await b.viewport(390, 844);
+    await nav('/dich-vu/trai-nghiem-stem?lang=vi', 300);
+    await clickAt('.service-modules [role="tab"]:nth-child(4)'); await sleep(400);
+    s = await state();
+    check('390 px, long programme name and text: nothing wider than the screen, photos two by two', s.selected === 3 && !s.wide && s.overflow === 0 && s.cols === 2 && s.photos === 2, s);
+    await shot('trai-nghiem-390', true);
+
+    // Dark: the title and text stay readable on the panel
+    const contrast = () => ev(`(() => {
+      const lum = (c) => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const p = document.querySelector('.service-modules [role="tabpanel"]:not([hidden])');
+      const bg = getComputedStyle(p).backgroundColor;
+      return { title: ratio(getComputedStyle(p.querySelector('.module-title')).color, bg), text: ratio(getComputedStyle(p.querySelector('.module-text p, .module-text li')).color, bg) };
+    })()`);
+    await b.viewport(1280, 900);
+    for (const theme of ['light', 'dark']) {
+      await b.setCookie('theme', theme);
+      await nav('/dich-vu/trai-nghiem-stem?lang=vi', 300);
+      const c = await contrast();
+      check(`${theme}: programme title and text readable on the panel (contrast ≥ 4.5)`, c.title >= 4.5 && c.text >= 4.5, c);
+      if (theme === 'dark') await shot('trai-nghiem-dark');
+    }
+    await b.setCookie('theme', 'light');
+
+    // English
+    await nav('/dich-vu/trai-nghiem-stem?lang=en', 300);
+    await clickAt('.service-modules [role="tab"]:nth-child(3)'); await sleep(400);
+    s = await state();
+    check('EN: "Our programmes", English tab names, "See 9 more photos" (an untranslated programme falls back to Vietnamese)',
+      s.heading === 'Our programmes' && s.tabs[1] === 'Crafts – Science – Robotics' && s.tabs[2] === 'Smart Farming' && s.tabs[3] === LONG.tabVi && s.more === 'See 9 more photos', s);
+    await nav('/dich-vu/trai-nghiem-stem?lang=vi', 100);
+
+    // Printing: every programme and every photo, no tabs or "Xem thêm"
+    await ev(`window.dispatchEvent(new Event('beforeprint'))`);
+    await b.printMedia(true);
+    const printed = await ev(`({ panels: [...document.querySelectorAll('.service-modules [role="tabpanel"]')].filter((p) => p.getBoundingClientRect().height > 0).length,
+      photos: [...document.querySelectorAll('.service-modules .media-figure')].filter((f) => f.getBoundingClientRect().height > 0).length,
+      tabs: [...document.querySelectorAll('.service-modules [role="tab"]')].some((t) => t.getBoundingClientRect().height > 0),
+      more: [...document.querySelectorAll('.module-more summary')].some((t) => t.getBoundingClientRect().height > 0) })`);
+    await b.printMedia(false);
+    await ev(`window.dispatchEvent(new Event('afterprint'))`);
+    check('print: all 4 programmes and all 25 photos, without the tabs or "Xem thêm"', printed.panels === 4 && printed.photos === 25 && !printed.tabs && !printed.more, printed);
+
+    // Without JavaScript (the page as the server sends it): the tab row is hidden and no programme is
+    const html = await (await fetch(`${BASE}/dich-vu/trai-nghiem-stem?lang=vi`)).text();
+    const panelTags = html.match(/<div class="module-panel[^>]*>/g) || [];
+    check('without JavaScript: the tab row stays hidden and all 4 programmes are on the page',
+      /<div class="media-tablist" role="tablist"[^>]* hidden>/.test(html) && panelTags.length === 4 && panelTags.every((tag) => !/\shidden/.test(tag)), panelTags);
+    await nav('about:blank', 0);
   });
 });

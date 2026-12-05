@@ -875,8 +875,8 @@ await suite(async (b) => {
         const cards = [...html.matchAll(/<div class="card-body">\s*<h3>[^<]*<\/h3>\s*<p>([^<]*)<\/p>/g)].map((m) => m[1]);
         check(`${p}: product card previews have no "<p>" / "&lt;"`, cards.length >= 4 && cards.every((t) => !t.includes('&lt;') && !t.startsWith('- ')), cards.slice(0, 2));
       }
-      html = await page('/dich-vu/phan-phoi-san-pham', 'vi');
-      check('real service page renders a paragraph', html.includes('<div class="prose-text prose-text-start"><p>MTG là đơn vị phân phối'));
+      html = await page('/dich-vu/trai-nghiem-stem', 'vi');
+      check('real service page renders a paragraph', html.includes('<div class="prose-text prose-text-start"><p>Học qua trải nghiệm – Lớn lên cùng STEM.</p>'));
     } finally {
       await d.collection('services').replaceOne({ _id: service._id }, service);
       for (const [c, f] of [['products', 'nameVi'], ['projects', 'titleVi'], ['articles', 'titleVi']]) await d.collection(c).deleteMany({ [f]: { $regex: '^' + MARK } });
@@ -984,6 +984,117 @@ await suite(async (b) => {
       check('… English page and Dịch vụ card fall back to the main picture', heroOf(await pub('/dich-vu/tu-van-du-hoc', 'en')).img === A + 'poster-vi.jpg' && (await cardPic()) === A + 'poster-vi.jpg');
       r = await post({ ...base, remove_heroImage: '1' });
       check('"Xóa ảnh" on a built-in main picture empties the box but keeps the file in /assets', (await get()).heroImage === null && existsSync(PUB + A + 'poster-vi.jpg') && !(await pub('/dich-vu/tu-van-du-hoc')).includes('service-hero'));
+    } finally {
+      await d.collection('services').replaceOne({ _id: id }, service);
+      for (const u of made) { try { if (u && u.startsWith('/uploads/') && existsSync(PUB + u)) unlinkSync(PUB + u); } catch { /* already gone */ } }
+    }
+  });
+
+  await part(b, 'service editor: "Chương trình" (programmes in tabs, each with its own photos)', async () => {
+    const cookie = `connect.sid=${admin.sid}`;
+    const { TRAI_NGHIEM_CONTENT } = appRequire('./lib/service-content.js');
+    const PHOTO = `${PUB}/assets/giai-phap/workshop/hoc-sinh-lap-trinh.jpg`;
+    const service = await d.collection('services').findOne({ slug: 'trai-nghiem-stem' });
+    check('the Trải nghiệm STEM service exists', !!service);
+    if (!service) return;
+    const id = service._id;
+    const get = () => d.collection('services').findOne({ _id: id });
+    // fields: { name: value | [values] }; files: [[field, path, name?]]
+    const post = (fields, files = []) => {
+      const fd = new FormData();
+      for (const [k, v] of Object.entries(fields)) [].concat(v).forEach((x) => fd.append(k, x));
+      for (const [k, p, name = 'zz-module.jpg'] of files) fd.append(k, new Blob([readFileSync(p)], { type: 'image/jpeg' }), name);
+      return fetch(`${BASE}/admin/dich-vu/${id}/sua`, { method: 'POST', body: fd, redirect: 'manual', headers: { cookie } });
+    };
+    const base = { titleVi: service.titleVi, titleEn: service.titleEn, summaryVi: service.summaryVi, summaryEn: service.summaryEn, bodyVi: service.bodyVi, bodyEn: service.bodyEn };
+    // One posted row per programme, in the given order (photo order and "Xóa" ticks go in their own named fields)
+    const rowsOf = (mods) => ({
+      modulesPosted: '1', modulesTitleVi: 'ZZ Chương trình', modulesTitleEn: '',
+      moduleUid: mods.map((m) => m.uid), moduleTabVi: mods.map((m) => m.tabVi || ''), moduleTabEn: mods.map((m) => m.tabEn || ''),
+      moduleTitleVi: mods.map((m) => m.titleVi || ''), moduleTitleEn: mods.map((m) => m.titleEn || ''),
+      moduleTextVi: mods.map((m) => m.textVi || ''), moduleTextEn: mods.map((m) => m.textEn || ''),
+    });
+    const UPLOADS = `${PUB}/uploads/images`;
+    const uploadCount = () => (existsSync(UPLOADS) ? readdirSync(UPLOADS).length : 0);
+    const made = new Set();
+    const [robo, craft, farm] = TRAI_NGHIEM_CONTENT.modules;
+    try {
+      await d.collection('services').updateOne({ _id: id }, { $set: { modules: TRAI_NGHIEM_CONTENT.modules, modulesTitleVi: TRAI_NGHIEM_CONTENT.modulesTitleVi, modulesTitleEn: TRAI_NGHIEM_CONTENT.modulesTitleEn } });
+      const form = await (await adminGet(`/admin/dich-vu/${id}/sua`)).text();
+      check('editor: "Chương trình" tab with a count of 3, 3 programme rows (+ the empty template)',
+        form.includes('id="tab-modules"') && /data-tab-count="modules">3</.test(form) && (form.match(/name="moduleTitleVi"/g) || []).length === 4);
+      check('editor: each saved programme has its upload box and its photos in order, with "Xoá"',
+        form.includes('name="module__thucong"') && form.includes('name="module__nongnghiep"') && (form.match(/name="moduleImageOrder__nongnghiep"/g) || []).length === farm.images.length
+          && form.includes(`name="moduleImageRemove__thucong" value="${craft.images[0]}"`));
+
+      // Save: programmes reordered, Robotics removed, the craft photos reversed with one ticked "Xóa", a photo uploaded to the
+      // farm, and a new programme (its id made by the editor) with its own upload
+      const before = uploadCount();
+      let r = await post({
+        ...base, ...rowsOf([farm, craft, { uid: 'zznew', tabVi: 'ZZ Mới', titleVi: 'ZZ Chương trình mới', textVi: 'ZZ mô tả\n\n- một\n- hai' }]),
+        moduleImageOrder__thucong: [...craft.images].reverse(), moduleImageRemove__thucong: craft.images[7],
+        moduleImageOrder__nongnghiep: farm.images,
+        // a forged address is not a saved photo of this programme, so it is ignored
+        moduleImageOrder__zznew: '/uploads/images/zz-forged.jpg',
+      }, [['module__nongnghiep', PHOTO], ['module__zznew', PHOTO], ['module__zznew', PHOTO, 'zz-two.jpg']]);
+      let s = await get();
+      s.modules.flatMap((m) => m.images).filter((u) => u.startsWith('/uploads/')).forEach((u) => made.add(u));
+      const fNew = s.modules[0] && s.modules[0].images.slice(-1)[0];
+      check('save → back to the list; programmes in the new order, Robotics gone', r.status === 302 && s.modules.map((m) => m.uid).join() === 'nongnghiep,thucong,zznew' && s.modulesTitleVi === 'ZZ Chương trình', { status: r.status, uids: s.modules.map((m) => m.uid) });
+      check('craft photos: the new order, the ticked one gone (the built-in file stays in /assets)',
+        JSON.stringify(s.modules[1].images) === JSON.stringify([...craft.images].reverse().filter((u) => u !== craft.images[7])) && existsSync(PUB + craft.images[7]), s.modules[1].images);
+      check('farm photos: the 15 saved ones, then the upload (a real file)', s.modules[0].images.length === 16 && /^\/uploads\/images\//.test(fNew) && existsSync(PUB + fNew)
+        && JSON.stringify(s.modules[0].images.slice(0, 15)) === JSON.stringify(farm.images), s.modules[0].images.length);
+      check('the new programme: text saved, its 2 uploads kept, the forged address dropped', s.modules[2].titleVi === 'ZZ Chương trình mới' && s.modules[2].textVi === 'ZZ mô tả\n\n- một\n- hai'
+        && s.modules[2].images.length === 2 && s.modules[2].images.every((u) => /^\/uploads\/images\//.test(u) && existsSync(PUB + u)) && !s.modules[2].images.includes('/uploads/images/zz-forged.jpg'), s.modules[2]);
+      check('3 uploads made 3 files', uploadCount() === before + 3, { before, after: uploadCount() });
+      const page = await pub('/dich-vu/trai-nghiem-stem', 'vi');
+      check('public page: 3 tabs in the new order, the new one shows its short name', [...page.matchAll(/role="tab" class="media-tab"[^>]*>([^<]*)</g)].map((m) => decode(m[1]).trim()).join('|') === 'Nông nghiệp thông minh|Thủ công – Khoa học – Robotics|ZZ Mới');
+
+      // A save from a form without the "Chương trình" panel keeps the programmes
+      r = await post({ ...base });
+      check('a save without the programmes panel keeps them', r.status === 302 && (await get()).modules.length === 3);
+
+      // Refused: a programme with a photo but no title. Nothing saved, the upload deleted, the typed rows shown again
+      const mid = uploadCount();
+      r = await post({ ...base, ...rowsOf([farm, { uid: 'zznotitle', titleVi: '', textVi: 'ZZ không tiêu đề' }]), moduleImageOrder__nongnghiep: farm.images }, [['module__zznotitle', PHOTO]]);
+      const errHtml = await r.text();
+      await sleep(300);
+      s = await get();
+      check('a programme without a title → 400 with the reason, nothing saved, the upload deleted', r.status === 400 && errHtml.includes('Chương trình 2: cần có tiêu đề.')
+        && s.modules.length === 3 && uploadCount() === mid, { status: r.status, n: s.modules.length, mid, now: uploadCount() });
+      check('… the form shows the typed rows again, without the deleted upload, on the "Chương trình" tab', errHtml.includes('ZZ không tiêu đề') && errHtml.includes('data-open="modules"')
+        && !/name="moduleImageOrder__zznotitle"/.test(errHtml) && (errHtml.match(/name="moduleImageOrder__nongnghiep"/g) || []).length === 16);
+
+      // An upload box no row owns, and a file that isn't a picture
+      r = await post({ ...base, ...rowsOf([s.modules[0]]), moduleImageOrder__nongnghiep: s.modules[0].images }, [['module__zzghost', PHOTO]]);
+      await sleep(300);
+      // Only the farm row is posted: the new programme's 2 uploads go with it, and the stray file isn't kept either
+      check('a file sent in a box no programme owns is not kept', r.status === 302 && uploadCount() === mid - 2, { status: r.status, mid, now: uploadCount() });
+      s = await get();
+      check('… and removing the other programmes deleted their uploaded photos', s.modules.length === 1 && [...made].filter((u) => !s.modules[0].images.includes(u)).every((u) => !existsSync(PUB + u)), [...made]);
+      const fd = new FormData();
+      Object.entries({ ...base, ...rowsOf([s.modules[0]]) }).forEach(([k, v]) => [].concat(v).forEach((x) => fd.append(k, x)));
+      fd.append('module__nongnghiep', new Blob(['not a picture'], { type: 'text/plain' }), 'zz.txt');
+      r = await fetch(`${BASE}/admin/dich-vu/${id}/sua`, { method: 'POST', body: fd, redirect: 'manual', headers: { cookie } });
+      check('a text file in a programme photo box → 400, nothing saved', r.status === 400 && (await get()).modules[0].images.length === 16, r.status);
+
+      // In the browser: "Thêm chương trình" gives the new row its own id and upload box; the tab count follows
+      await d.collection('services').updateOne({ _id: id }, { $set: { modules: TRAI_NGHIEM_CONTENT.modules } });
+      await signIn();
+      await nav(`/admin/dich-vu/${id}/sua`);
+      await click('#tab-modules');
+      await click('[data-add-row="tpl-module"]');
+      await sleep(150);
+      const added = await ev(`(() => { const rows = document.querySelectorAll('#moduleRows > [data-row]'); const row = rows[rows.length - 1];
+        const uid = row.querySelector('input[name="moduleUid"]').value; const box = row.querySelector('input[type="file"]');
+        return { n: rows.length, uid, box: box.name, count: document.querySelector('[data-tab-count="modules"]').textContent.trim(), num: row.querySelector('[data-row-num]').textContent }; })()`);
+      check('"Thêm chương trình": a 4th row with its own id (module__<id> upload box), tab count 4, numbered 4',
+        added.n === 4 && /^[a-z0-9]{1,16}$/.test(added.uid) && added.box === 'module__' + added.uid && added.count === '4' && added.num === '4', added);
+      await b.viewport(390, 844);
+      const wide = await ev(`document.documentElement.scrollWidth > innerWidth`);
+      check('390 px: the "Chương trình" tab with its photo rows fits the screen', !wide);
+      await b.viewport(1280, 900);
     } finally {
       await d.collection('services').replaceOne({ _id: id }, service);
       for (const u of made) { try { if (u && u.startsWith('/uploads/') && existsSync(PUB + u)) unlinkSync(PUB + u); } catch { /* already gone */ } }

@@ -168,6 +168,13 @@ router.get('/dich-vu', async (req, res) => {
   res.render('services', { cards: buildServiceCards({ lang: res.locals.lang, services }) });
 });
 
+// "Phân phối sản phẩm công nghệ" became "Trải nghiệm STEM, Robotics & AI": old links and search results move along
+const RENAMED_SERVICES = { 'phan-phoi-san-pham': 'trai-nghiem-stem' };
+router.get(Object.keys(RENAMED_SERVICES).map((slug) => `/dich-vu/${slug}`), (req, res) => {
+  const query = req.originalUrl.indexOf('?');
+  res.redirect(301, `/dich-vu/${RENAMED_SERVICES[req.path.split('/')[2]]}${query < 0 ? '' : req.originalUrl.slice(query)}`);
+});
+
 router.get('/dich-vu/:slug', async (req, res) => {
   const service = await Service.findOne({ slug: req.params.slug }).lean();
   if (!service) return res.status(404).render('404');

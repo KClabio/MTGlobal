@@ -352,6 +352,13 @@
       var target = document.getElementById(add.getAttribute('data-target'));
       if (template && target) {
         target.appendChild(template.content.cloneNode(true));
+        // A new service programme gets its id here: it names the row's upload box (module__<id>) and its saved photos
+        var uidField = target.lastElementChild && target.lastElementChild.querySelector('[data-new-uid]');
+        if (uidField && !uidField.value) {
+          var uid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+          uidField.value = uid;
+          target.lastElementChild.querySelectorAll('[data-uid-name]').forEach(function (el) { el.name = el.getAttribute('data-uid-name') + uid; });
+        }
         var field = target.lastElementChild && target.lastElementChild.querySelector('input:not([type="hidden"]):not([type="checkbox"]), textarea');
         if (field) field.focus();
       }
@@ -630,7 +637,8 @@
       });
       form.querySelectorAll('[data-tab-count]').forEach(function (badge) {
         var panel = form.querySelector('[data-panel="' + badge.getAttribute('data-tab-count') + '"]');
-        setText(badge, panel.querySelectorAll('[data-row]').length + panel.querySelectorAll('.media-thumb').length);
+        // Rows, plus the panel's own photos (the gallery); a programme's photos sit inside its row and don't count
+        setText(badge, panel.querySelectorAll('[data-row]').length + panel.querySelectorAll('.media-thumb:not([data-row] .media-thumb)').length);
       });
     }
     refresh();
