@@ -6,6 +6,20 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Added
+- **STEM equipment can be marked "Sắp ra mắt".** The "Sắp ra mắt" switch in Admin → Thiết bị now shows on the website, as it already did for robots: a badge on the item's card (also on a card without a photo) and a note on its page, "Thông tin chi tiết và hình ảnh của thiết bị này đang được hoàn thiện và sẽ sớm được cập nhật", with a "Yêu cầu tư vấn" button. "Phần mềm quản lý và tổ chức dạy học" (Phần I: Thiết bị hạ tầng), which has no photo or description yet, is marked this way.
+
+  ![Thiết bị, Phần I: the "Phần mềm quản lý và tổ chức dạy học" card with its "Sắp ra mắt" badge](docs/screenshots/1.12.0/thiet-bi-sap-ra-mat.jpg)
+  ![Its page: "Sắp ra mắt" under the name, the note and "Yêu cầu tư vấn"](docs/screenshots/1.12.0/thiet-bi-sap-ra-mat-trang.jpg)
+- **Pages without a description say so.** An equipment item or a reference project without a description now shows "Thông tin chi tiết đang được cập nhật. Liên hệ MTG để được tư vấn." (in English "Details are being updated. Contact MTG for advice.") next to the button to ask MTG, instead of a page with only a title and photos. The note goes away by itself once a description is saved.
+
+### Changed
+- **Dự án tham khảo shows only the school levels that have projects.** The empty "Đại học" group ("Chưa có dự án ở cấp học này — đang cập nhật") is gone; it comes back by itself when a university project is added. The admin still offers every level.
+
+---
+
 ## [1.11.0] - 2026-12-05
 
 ### Changed

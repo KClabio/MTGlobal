@@ -171,7 +171,8 @@ const EQUIPMENT = [
   { nameVi: 'Máy tính và thiết bị học tập số (Laptop)', nameEn: 'Computers & digital learning devices (laptops)', subcategory: 'Phần I: Thiết bị hạ tầng', slides: [55] },
   { nameVi: 'Thiết bị lưu trữ, sạc và giám sát', nameEn: 'Storage, charging & monitoring equipment', subcategory: 'Phần I: Thiết bị hạ tầng', slides: [56] },
   { nameVi: 'Thiết bị bảo hộ, an toàn và sơ cứu', nameEn: 'Safety, protective & first-aid equipment', subcategory: 'Phần I: Thiết bị hạ tầng', slides: [57] },
-  { nameVi: 'Phần mềm quản lý và tổ chức dạy học', nameEn: 'Classroom management & teaching software', subcategory: 'Phần I: Thiết bị hạ tầng', slides: [58] },
+  // No picture or text in the deck (slide 58 is a heading only): shown as "Sắp ra mắt" until MTG adds them
+  { nameVi: 'Phần mềm quản lý và tổ chức dạy học', nameEn: 'Classroom management & teaching software', subcategory: 'Phần I: Thiết bị hạ tầng', slides: [58], comingSoon: true },
   {
     nameVi: 'Thiết bị khám phá, đo lường và thực nghiệm khoa học', nameEn: 'Science exploration, measurement & experiment equipment',
     subcategory: 'Phần II: Thiết bị chuyên dùng', slides: [59],
@@ -267,7 +268,7 @@ async function main() {
     await Product.create({
       nameVi: e.nameVi, nameEn: e.nameEn, category: 'stem-equipment', subcategory: e.subcategory, subcategoryEn: GROUP_EN[e.subcategory] || '',
       descriptionVi: toPlainText(e.descriptionVi), descriptionEn: toPlainText(e.descriptionEn),
-      images, order: i,
+      images, order: i, comingSoon: !!e.comingSoon,
     });
   }
   // Robot STEM (VEX Robotics) items from the official VEX one-pagers, with images in public/assets/giai-phap/robot-stem/

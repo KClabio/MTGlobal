@@ -36,7 +36,8 @@ check('only an owner changes roles, never an owner\'s or their own', canChangeRo
 check('school level from the name', levelFromSchool('THCS Cầu Giấy') === 'thcs' && levelFromSchool('Trường Trung học phổ thông Kim Liên') === 'thpt' && levelFromSchool('Đại học Bách khoa') === 'dai-hoc' && levelFromSchool('') === 'khac');
 check('a level chosen in the admin wins over the name', projectLevel({ level: 'thpt', schoolName: 'THCS A' }) === 'thpt' && projectLevel({ level: 'x', schoolName: 'THCS A' }) === 'thcs');
 const groups = groupProjectsByLevel([{ schoolName: 'THCS A' }, { schoolName: 'THPT B' }]);
-check('groups in level order; "Khác" only when it has projects', groups.map((g) => g.key).join() === 'thcs,thpt,dai-hoc' && groups[0].items.length === 1);
+check('groups in level order; only the levels that have projects (no empty Đại học, no empty Khác)', groups.map((g) => g.key).join() === 'thcs,thpt' && groups[0].items.length === 1);
+check('an empty level comes back once a project is at that level', groupProjectsByLevel([{ schoolName: 'Đại học Bách khoa' }, { schoolName: '' }]).map((g) => g.key).join() === 'dai-hoc,khac');
 
 // TRUST_PROXY from .env (text) → what Express expects
 const { parseTrustProxy } = appRequire('./lib/trust-proxy.js');

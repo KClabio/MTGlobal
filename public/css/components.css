@@ -382,6 +382,11 @@ html.has-plan-zoom { overflow: hidden; }
 /* Dark mode: the dark veil would vanish into the dark card, so it turns into a light frosted veil with a clear pill */
 [data-theme="dark"] .coming-soon-overlay { background: linear-gradient(135deg, rgba(148, 163, 184, .30), rgba(100, 116, 139, .22)); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 [data-theme="dark"] .coming-soon-badge { background: rgba(226, 232, 240, .16); border-color: rgba(226, 232, 240, .6); color: #f8fafc; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+/* "Details are being updated" / "coming soon" note on an equipment or project page that has no description yet */
+.pending-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 20px; padding: 16px 20px;
+  border-radius: var(--mtg-radius-sm); background: var(--mtg-info-tint); color: var(--mtg-info-ink); }
+.pending-note p { margin: 0; flex: 1 1 280px; font-weight: 600; }
+.pending-note-text { margin: 24px 0 0; padding: 14px 18px; border-radius: var(--mtg-radius-sm); background: var(--mtg-info-tint); color: var(--mtg-info-ink); font-weight: 600; }
 
 /* ---- Request answers (admin requests + "Yêu cầu của tôi") ---- */
 .request-details { margin: 8px 0 0; display: grid; gap: 2px; font-size: .82rem; }

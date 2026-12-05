@@ -31,6 +31,8 @@
     "readMore": "Read More",
     "viewDetails": "View Details",
     "comingSoon": "Coming Soon",
+    "detailsPending": "Details are being updated. Contact MTG for advice.",
+    "equipmentSoon": "Details and photos of this equipment are being finalised and will be published here soon.",
     "submit": "Submit",
     "update": "Update",
     "send": "Send Request",
@@ -1099,7 +1101,6 @@
     "resultsOne": "1 project found",
     "resultsCount": "{n} projects found",
     "noResults": "No school matches “{q}”.",
-    "levelEmpty": "No projects at this level yet — coming soon.",
     "levelSub": {
       "thcs": "THCS · grades 6–9",
       "thpt": "THPT · grades 10–12",

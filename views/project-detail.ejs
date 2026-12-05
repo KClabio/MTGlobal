@@ -24,6 +24,9 @@
     <% } %>
     <% if (pick(project, 'description')) { %>
       <div class="prose-text prose-text-start" style="margin-top:24px;"><%- formatText(pick(project, 'description')) %></div>
+    <% } else { %>
+      <%# No description yet: say so (goes away by itself once one is saved); the "Yêu cầu tư vấn" button follows %>
+      <p class="pending-note-text" data-pending-note="details"><%= t('common.detailsPending') %></p>
     <% } %>
     <div style="margin-top:32px;">
       <a class="btn btn-primary" href="/lien-he?quan_tam=giai-phap-stem-lab"><%= t('common.requestQuote') %></a>

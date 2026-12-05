@@ -31,6 +31,8 @@
     "readMore": "Đọc thêm",
     "viewDetails": "Xem chi tiết",
     "comingSoon": "Sắp ra mắt",
+    "detailsPending": "Thông tin chi tiết đang được cập nhật. Liên hệ MTG để được tư vấn.",
+    "equipmentSoon": "Thông tin chi tiết và hình ảnh của thiết bị này đang được hoàn thiện và sẽ sớm được cập nhật.",
     "submit": "Gửi",
     "update": "Cập nhật",
     "send": "Gửi yêu cầu",
@@ -1099,7 +1101,6 @@
     "resultsOne": "Tìm thấy 1 dự án",
     "resultsCount": "Tìm thấy {n} dự án",
     "noResults": "Không tìm thấy trường nào khớp “{q}”.",
-    "levelEmpty": "Chưa có dự án ở cấp học này — đang cập nhật.",
     "levelSub": {
       "thcs": "Trung học cơ sở",
       "thpt": "Trung học phổ thông",

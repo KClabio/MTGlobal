@@ -3,7 +3,7 @@
 <%- include('partials/page-banner', {
   pill: t('nav.solutionEquipment'),
   heading: pick(item, 'name'),
-  subheading: ((lang === 'en' && item.subcategoryEn) ? item.subcategoryEn : item.subcategory) || null,
+  subheading: [item.comingSoon ? t('common.comingSoon') : '', (lang === 'en' && item.subcategoryEn) ? item.subcategoryEn : item.subcategory].filter(Boolean).join(' · ') || null,
   backHref: backHref,
   bannerKey: 'thiet-bi'
 }) %>
@@ -28,6 +28,14 @@
       <% } %>
       <% if (pick(item, 'description')) { %>
         <div class="prose-text prose-text-start"><%- formatText(pick(item, 'description')) %></div>
+      <% } %>
+      <%# Not ready yet ("Sắp ra mắt", Admin → Thiết bị), or no description yet: say so, and offer a way to ask. Each
+          note goes away by itself once the switch is off / a description is saved %>
+      <% if (item.comingSoon || !pick(item, 'description')) { %>
+        <div class="pending-note" data-pending-note="<%= item.comingSoon ? 'soon' : 'details' %>">
+          <p><%= item.comingSoon ? t('common.equipmentSoon') : t('common.detailsPending') %></p>
+          <a class="btn btn-primary" href="/lien-he?quan_tam=thiet-bi-stem"><%= t('common.requestQuote') %></a>
+        </div>
       <% } %>
       <% if (item.specs && item.specs.length) { %>
         <table class="data-table" style="margin-top:20px;">

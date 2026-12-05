@@ -543,6 +543,95 @@ await suite(async (b) => {
     check('phone: no sideways page scroll (tabs scroll inside their own row)', !(await ev(`document.documentElement.scrollWidth > innerWidth`)));
   });
 
+  await part(b, 'equipment: "Sắp ra mắt" (Admin → Thiết bị) and "details are being updated"', async () => {
+    const products = d.collection('products');
+    const photo = (await products.findOne({ category: 'stem-equipment', 'images.0': { $exists: true } })).images[0];
+    const base = { category: 'stem-equipment', subcategory: 'Phần I: Thiết bị hạ tầng', subcategoryEn: 'Part I: Infrastructure equipment', descriptionVi: '', descriptionEn: '',
+      videos: [], specs: [], featured: false, comingSoon: false, order: 990, createdAt: new Date(), updatedAt: new Date() };
+    const ids = (await products.insertMany([
+      { ...base, nameVi: 'ZZ sắp ra mắt', nameEn: 'ZZ soon', images: [], comingSoon: true },
+      { ...base, nameVi: 'ZZ chưa có mô tả', nameEn: 'ZZ no text', images: [photo] },
+      { ...base, nameVi: 'ZZ có mô tả', nameEn: 'ZZ with text', images: [photo], descriptionVi: 'ZZ mô tả thiết bị.', descriptionEn: 'ZZ equipment text.' },
+    ])).insertedIds;
+    const [soon, bare, full] = [ids[0], ids[1], ids[2]];
+    try {
+      // Cards: the badge (also on a card without a photo, filling its picture area), and on the real teaching-software item
+      const cards = () => ev(`[...document.querySelectorAll('[data-panel="phan-1"] .card')].map((c) => { const m = c.querySelector('.card-media').getBoundingClientRect(), badge = c.querySelector('.coming-soon-badge');
+        return { name: c.querySelector('h3').textContent.trim(), badge: badge ? badge.textContent.trim() : null, mediaH: Math.round(m.height) }; })`);
+      await nav('/giai-phap/thiet-bi?lang=vi', 300);
+      let cs = await cards();
+      const zzSoon = cs.find((c) => c.name === 'ZZ sắp ra mắt'), zzBare = cs.find((c) => c.name === 'ZZ chưa có mô tả'), software = cs.find((c) => c.name === 'Phần mềm quản lý và tổ chức dạy học');
+      check('a "Sắp ra mắt" item: its card shows the badge in its (empty) picture area', zzSoon && zzSoon.badge === 'Sắp ra mắt' && zzSoon.mediaH > 100, zzSoon);
+      check('an item not marked: no badge', zzBare && zzBare.badge === null, zzBare);
+      check('"Phần mềm quản lý và tổ chức dạy học" (no photo, no text) shows "Sắp ra mắt"', software && software.badge === 'Sắp ra mắt', software);
+      await nav('/giai-phap/thiet-bi?lang=en', 300);
+      cs = await cards();
+      check('English: "Coming Soon" on the card', cs.find((c) => c.name === 'ZZ soon')?.badge === 'Coming Soon', cs.find((c) => c.name === 'ZZ soon'));
+
+      // Item pages: the banner line and the right note, with the way to ask
+      const page = async (id, lang = 'vi') => { await nav(`/giai-phap/thiet-bi/${id}?lang=${lang}`, 250); return ev(`(() => { const n = document.querySelector('[data-pending-note]');
+        return { sub: (document.querySelector('.page-hero p') || {}).textContent?.trim(), kind: n ? n.dataset.pendingNote : null, text: n ? n.querySelector('p').textContent.trim() : null,
+          ask: n && n.querySelector('a') ? n.querySelector('a').getAttribute('href') : null, notes: document.querySelectorAll('[data-pending-note]').length }; })()`); };
+      let p = await page(soon);
+      check('a "Sắp ra mắt" item\'s page: banner "Sắp ra mắt · Phần I: Thiết bị hạ tầng", the "being finalised" note and Liên hệ, one note only',
+        p.sub === 'Sắp ra mắt · Phần I: Thiết bị hạ tầng' && p.kind === 'soon' && p.text.startsWith('Thông tin chi tiết và hình ảnh của thiết bị này đang được hoàn thiện') && p.ask === '/lien-he?quan_tam=thiet-bi-stem' && p.notes === 1, p);
+      p = await page(soon, 'en');
+      check('… in English', p.sub === 'Coming Soon · Part I: Infrastructure equipment' && p.text === 'Details and photos of this equipment are being finalised and will be published here soon.', p);
+      p = await page(bare);
+      check('an item without a description: "Thông tin chi tiết đang được cập nhật. Liên hệ MTG để được tư vấn." with Liên hệ; the banner keeps its part only',
+        p.kind === 'details' && p.text === 'Thông tin chi tiết đang được cập nhật. Liên hệ MTG để được tư vấn.' && p.ask === '/lien-he?quan_tam=thiet-bi-stem' && p.sub === 'Phần I: Thiết bị hạ tầng', p);
+      p = await page(full);
+      check('an item with a description: no note', p.notes === 0, p);
+      await products.updateOne({ _id: bare }, { $set: { descriptionVi: 'ZZ mô tả mới.' } });
+      p = await page(bare);
+      check('… the note goes away by itself once a description is saved', p.notes === 0, p);
+
+      // Phone, dark: readable badge and note, nothing wider than the screen
+      await b.viewport(390, 844);
+      await b.setCookie('theme', 'dark');
+      const look = async () => ev(`(() => { const rgba = (c) => { const v = (c.match(/[\\d.]+/g) || []).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+        const over = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
+        const lum = (c) => [c.r, c.g, c.b].map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+        const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+        const out = { wide: document.documentElement.scrollWidth > innerWidth };
+        const badge = document.querySelector('.coming-soon-badge');
+        if (badge) { const media = badge.closest('.card-media'), veil = badge.closest('.coming-soon-overlay'), vs = getComputedStyle(veil);
+          const veilColor = rgba(vs.backgroundColor).a ? rgba(vs.backgroundColor) : rgba((vs.backgroundImage.match(/rgba?\\([^)]*\\)/) || ['rgba(0,0,0,0)'])[0]);
+          const bg = over(rgba(getComputedStyle(badge).backgroundColor), over(veilColor, rgba(getComputedStyle(media).backgroundColor)));
+          out.badge = +ratio(rgba(getComputedStyle(badge).color), bg).toFixed(2); }
+        const note = document.querySelector('[data-pending-note]');
+        if (note) out.note = +ratio(rgba(getComputedStyle(note.querySelector('p') || note).color), rgba(getComputedStyle(note).backgroundColor)).toFixed(2);
+        return out; })()`);
+      await nav('/giai-phap/thiet-bi?lang=vi', 300);
+      await ev(`document.querySelector('[data-panel="phan-1"] .card:last-child').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      let lk = await look();
+      check('390 px, dark: the "Sắp ra mắt" badge is readable (contrast ≥ 4.5), nothing wider than the screen', lk.badge >= 4.5 && !lk.wide, lk);
+      await shot('equipment-coming-soon-390-dark');
+      await nav(`/giai-phap/thiet-bi/${soon}`, 250);
+      lk = await look();
+      check('… its page: the note is readable (≥ 4.5), nothing wider than the screen', lk.note >= 4.5 && !lk.wide, lk);
+      await shot('equipment-coming-soon-page-390-dark');
+      await b.setCookie('theme', 'light');
+      await nav(`/giai-phap/thiet-bi/${soon}`, 250);
+      lk = await look();
+      check('… and in light: the note is readable (≥ 4.5)', lk.note >= 4.5 && !lk.wide, lk);
+      await b.viewport(1280, 900);
+      await nav('/giai-phap/thiet-bi?lang=vi', 300);
+      lk = await look();
+      check('light, 1280 px: the badge is readable (≥ 4.5)', lk.badge >= 4.5, lk);
+    } finally {
+      await products.deleteMany({ _id: { $in: [soon, bare, full] } });
+    }
+    // Pictures of the real "Sắp ra mắt" item (its card among the others, and its page)
+    await nav('/giai-phap/thiet-bi?lang=vi', 300);
+    await ev(`document.querySelector('.equip-tab[data-tab="phan-1"]').click()`); await sleep(500);
+    await ev(`[...document.querySelectorAll('[data-panel="phan-1"] .card')].find((c) => c.querySelector('.coming-soon-badge')).scrollIntoView({ block: 'center', behavior: 'instant' })`); await sleep(300);
+    await shot('equipment-phan-1-1280');
+    const softwareId = (await products.findOne({ category: 'stem-equipment', comingSoon: true }))._id;
+    await nav(`/giai-phap/thiet-bi/${softwareId}`, 300);
+    await shot('equipment-software-page-1280');
+  });
+
   await part(b, 'process trails', async () => {
     for (const [slug, steps] of [['stem-lab', 4], ['tap-huan', 4], ['dao-tao', 6]]) {
       for (const width of [1280, 390]) {

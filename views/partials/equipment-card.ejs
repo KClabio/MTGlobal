@@ -7,6 +7,8 @@
   const ecSearch = [item.nameVi, item.nameEn, ecTopic(item.subcategory), ecTopic(item.subcategoryEn)].filter(Boolean).join(' ');
 %><a class="card" href="/giai-phap/thiet-bi/<%= item._id %>" data-search="<%= ecSearch %>">
   <div class="card-media<%= ecIsProductShot ? ' is-contain' : '' %>">
+    <%# "Sắp ra mắt" (Admin → Thiết bị), as on the robot cards; on a card without a photo it fills the empty picture area %>
+    <% if (item.comingSoon) { %><div class="coming-soon-overlay"><span class="coming-soon-badge"><%= t('common.comingSoon') %></span></div><% } %>
     <% if (item.images && item.images[0]) { %>
       <%- picture(item.images[0], '', { sizes: '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 380px', eager: typeof eager !== 'undefined' && eager }) %>
     <% } %>

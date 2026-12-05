@@ -1,6 +1,6 @@
 // Reference projects (school levels, school search, admin level chips/column/search, level picker in the form)
 // and news search (public: title + text; admin: title), EN news cards.
-import { suite, part, check, db, createUser, restoreLater, tempArticle, stamp } from './lib/index.mjs';
+import { suite, part, check, db, createUser, restoreLater, removeLater, tempArticle, stamp } from './lib/index.mjs';
 
 await suite(async (b) => {
   const { send, ev, sleep, nav } = b;
@@ -13,7 +13,8 @@ await suite(async (b) => {
     await restoreLater('projects', { _id: petro._id }); // its level is changed through the form below
     await nav('/giai-phap/du-an', 300);
     const groups = await ev(`[...document.querySelectorAll('[data-search-group]')].map((g) => ({ id: g.id, h: g.querySelector('h2').textContent, n: g.querySelectorAll('[data-search-item]').length, badge: +g.querySelector('[data-search-group-count]').textContent, empty: !!g.querySelector('[data-search-empty]') }))`);
-    check('public projects: THCS 4, THPT 3, Đại học empty with a note, Khác 1', JSON.stringify(groups.map((g) => [g.id, g.n, g.badge])) === JSON.stringify([['thcs', 4, 4], ['thpt', 3, 3], ['dai-hoc', 0, 0], ['khac', 1, 1]]) && groups[2].empty, groups);
+    check('public projects: THCS 4, THPT 3, Khác 1; no empty Đại học group and no "chưa có dự án" note', JSON.stringify(groups.map((g) => [g.id, g.n, g.badge])) === JSON.stringify([['thcs', 4, 4], ['thpt', 3, 3], ['khac', 1, 1]])
+      && !groups.some((g) => g.empty) && !(await ev(`document.body.innerText.includes('Chưa có dự án')`)), groups);
     const cardHead = await ev(`[...document.querySelectorAll('#thcs .card h3')].map((h) => h.textContent.trim())`);
     check('project cards lead with the school name', cardHead.includes('THCS Cầu Giấy') && cardHead.every((h) => h.startsWith('THCS')), cardHead);
     await b.shot('projects-1280');
@@ -26,7 +27,7 @@ await suite(async (b) => {
     await type('[data-card-search] input', 'ha noi');
     check('search by place ("ha noi") finds the Hà Nội schools', (await ev(`[...document.querySelectorAll('[data-search-item]')].filter((c) => !c.hidden).length`)) === 3);
     await nav('/giai-phap/du-an?lang=en', 300);
-    check('EN: level headings in English', JSON.stringify(await ev(`[...document.querySelectorAll('[data-search-group] h2')].map((h) => h.textContent)`)) === JSON.stringify(['Lower secondary', 'Upper secondary', 'University', 'Other']));
+    check('EN: level headings in English', JSON.stringify(await ev(`[...document.querySelectorAll('[data-search-group] h2')].map((h) => h.textContent)`)) === JSON.stringify(['Lower secondary', 'Upper secondary', 'Other']));
     await nav('/giai-phap/du-an?lang=vi', 300);
 
     await b.login(admin.sid);
@@ -56,6 +57,22 @@ await suite(async (b) => {
       const titles = await ev(`Promise.all(${JSON.stringify(ids)}.map((id) => fetch('/giai-phap/du-an/' + id + '?lang=${lang}').then((r) => r.text()).then((h) => (h.match(/<title>([^<]*)<\\/title>/) || [])[1])))`);
       check(`${lang.toUpperCase()}: every project page has its own title`, new Set(titles).size === titles.length && titles.some((t) => t.includes('– THCS Tây Mỗ 3 - MTG')), titles);
     }
+
+    // A project without a description says its details are being updated (gone once one is saved), above "Yêu cầu tư vấn"
+    const bare = (await d.collection('projects').insertOne({ titleVi: `ZZ dự án ${stamp}`, titleEn: '', schoolName: 'THCS ZZ', location: '', level: '', descriptionVi: '', descriptionEn: '',
+      images: [], videoUrl: null, order: 999, featured: false, createdAt: new Date(), updatedAt: new Date() })).insertedId;
+    removeLater('projects', { _id: bare });
+    const note = async (id, lang) => { await nav(`/giai-phap/du-an/${id}?lang=${lang}`, 200); return ev(`(() => { const n = document.querySelector('[data-pending-note]'); const btn = document.querySelector('a.btn-primary[href^="/lien-he"]');
+      return { text: n ? n.textContent.trim() : null, beforeButton: !!(n && btn && (n.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING)), wide: document.documentElement.scrollWidth > innerWidth }; })()`); };
+    let pn = await note(bare, 'vi');
+    check('a project without a description: "Thông tin chi tiết đang được cập nhật. Liên hệ MTG để được tư vấn." above "Yêu cầu tư vấn"', pn.text === 'Thông tin chi tiết đang được cập nhật. Liên hệ MTG để được tư vấn.' && pn.beforeButton, pn);
+    pn = await note(bare, 'en');
+    check('… in English: "Details are being updated. Contact MTG for advice."', pn.text === 'Details are being updated. Contact MTG for advice.', pn);
+    pn = await note(petro._id, 'vi');
+    check('a project with a description shows no such note', pn.text === null, pn);
+    await d.collection('projects').updateOne({ _id: bare }, { $set: { descriptionVi: 'ZZ mô tả' } });
+    pn = await note(bare, 'vi');
+    check('… and the note goes away by itself once a description is saved', pn.text === null, pn);
   });
 
   await part(b, 'news search', async () => {
