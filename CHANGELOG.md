@@ -6,7 +6,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.12.0] - 2026-12-06
 
 ### Added
 - **STEM equipment can be marked "Sắp ra mắt".** The "Sắp ra mắt" switch in Admin → Thiết bị now shows on the website, as it already did for robots: a badge on the item's card (also on a card without a photo) and a note on its page, "Thông tin chi tiết và hình ảnh của thiết bị này đang được hoàn thiện và sẽ sớm được cập nhật", with a "Yêu cầu tư vấn" button. "Phần mềm quản lý và tổ chức dạy học" (Phần I: Thiết bị hạ tầng), which has no photo or description yet, is marked this way.
@@ -33,7 +33,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [1.11.0] - 2026-12-05
+## [1.11.0] - 2026-12-05 · `64b6d61`
 
 ### Changed
 - **"Phân phối sản phẩm công nghệ" is now "Trải nghiệm STEM, Robotics & AI".** The service has a new address, /dich-vu/trai-nghiem-stem; the old address and old links lead there. It now presents three hands-on programmes for children, students and families: "Trải nghiệm STEM – Robotics AI", "Trải nghiệm STEM thủ công mỹ nghệ – khoa học – robotics" and "Trải nghiệm STEM nông nghiệp thông minh". Each one has its own description, a list of activities and real photos: 8 of children making wooden crafts on mini machine tools, and 15 from the smart-farm greenhouse. The Robotics AI programme shows its text only until its photos arrive. The menu, the Dịch vụ cards, the Dịch vụ banner line, the Điều khoản sử dụng page and the request topics use the new name. The service's request form now asks which programme, the age or school level, the number of people and the province.
