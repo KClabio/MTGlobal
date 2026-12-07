@@ -6,14 +6,16 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.13.1] - 2026-12-07
+
+**Deployed successfully on Render.** The demo copy of the website for customers (version 1.13.0) is online: the website on Render (free plan, Singapore), its content in MongoDB Atlas and its photos and videos in Cloudinary, hidden from Google, with no real accounts or requests. It was set up by following `docs/demo-deploy.md`, which this version corrects where the real screens differed.
 
 ### Fixed
 - The demo guide (`docs/demo-deploy.md`) now follows MongoDB Atlas's current screens: the quick setup that creates the database user, leaving out the sample data, and typing `0.0.0.0/0` to let the demo's host in, because Atlas no longer always shows an "Allow access from anywhere" button. The Cloudinary part says where to find the three values, and how to use a Cloudinary account that another project already uses (its own API key for the demo, everything kept in the `mtglobal` folder). It also says what to do when a computer can't look up Atlas's short address: use Atlas's longer "Legacy URI String" address instead.
 
 ---
 
-## [1.13.0] - 2026-12-07
+## [1.13.0] - 2026-12-07 · `3382662`
 
 ### Added
 - **A demo copy of the website for showing customers.** It runs for free on Render (the website), MongoDB Atlas (the content) and Cloudinary (photos and videos), and is set up from the new step-by-step guide `docs/demo-deploy.md`. A new script copies the public content of this computer into the demo (pages, products, projects, partners, services, help questions, company details) and sends the uploaded photos and videos to Cloudinary. It never copies accounts, customer requests, visit counts or error logs, and it empties the staff email list. Running it again brings the demo's content up to date.
