@@ -19,19 +19,24 @@ It takes about an hour the first time. Steps 1–3 are accounts only you can mak
 ## 1. MongoDB Atlas: the database
 
 1. Sign up at **cloud.mongodb.com** (Google sign-in is fine).
-2. **Create a cluster** → choose **Free**. Provider AWS, region **Singapore (ap-southeast-1)**. Name: `mtglobal-demo`.
-3. **Database Access** → **Add New Database User** → a name such as `mtg-demo` and **Autogenerate Secure Password**. Copy the password somewhere safe. Role: **Read and write to any database**.
-4. **Network Access** → **Add IP Address** → **Allow access from anywhere** → Confirm. (Render's free plan has no fixed address, so the database must accept it from any address; the long password above is what protects it.)
-5. **Database** → **Connect** → **Drivers** → copy the address. It looks like
-   `mongodb+srv://mtg-demo:<db_password>@mtglobal-demo.xxxxx.mongodb.net/?retryWrites=true&w=majority&appName=mtglobal-demo`
-6. In that address, put the password in place of `<db_password>`, and add **`mtglobal_demo`** after `.mongodb.net/`:
-   `mongodb+srv://mtg-demo:PASSWORD@mtglobal-demo.xxxxx.mongodb.net/mtglobal_demo?retryWrites=true&w=majority&appName=mtglobal-demo`
-   This is the demo's **MONGO_URI**.
+2. Make the cluster: choose **Free**, provider **AWS**, region **Singapore (ap-southeast-1)** (the region of the website on Render), name `mtglobal-demo` (it can't be changed later). Keep **Automate security setup** ticked; **untick Preload sample dataset** (practice data that would fill much of the free 512 MB). **Create Deployment**.
+3. **Connect to …** opens by itself. Step 1 creates a database user (named like `yourname_db_user`) and lets this computer in: **copy its password** and keep it safe, then **Create Database User**. (Lost it? Database Access → the user → Edit → Edit Password → Autogenerate.) Use a password of letters and numbers only: `@ : / ? # %` break the address below.
+4. **Choose a connection method** → **Drivers and Client Libraries** → turn on **Show Password** if offered, and copy the address with the copy button. It looks like
+   `mongodb+srv://yourname_db_user:<db_password>@mtglobal-demo.xxxxx.mongodb.net/?appName=mtglobal-demo` → **Done**.
+5. Let Render in: **Database & Network Access** → **IP Access List** → **+ Add IP Address** → in **Access List Entry** type **`0.0.0.0/0`** (any address; some versions have an **Allow access from anywhere** button that fills it in), leave **temporary** off → **Confirm**, and wait until it says **Active**. Keep the row for this computer too. (Render's free plan has no fixed address, so the database must accept any address; the password is what protects it.)
+6. In the address from step 4, put the password in place of `<db_password>` (without the `< >`), and make the part after `.mongodb.net/` read **`mtglobal_demo?retryWrites=true&w=majority`** followed by the `&appName=…` part if there was one:
+   `mongodb+srv://yourname_db_user:PASSWORD@mtglobal-demo.xxxxx.mongodb.net/mtglobal_demo?retryWrites=true&w=majority&appName=mtglobal-demo`
+   This is the demo's **MONGO_URI**. Keep it private: anyone with it can read and change the demo's data.
+   If the copy in step 4 stops with `querySrv ECONNREFUSED`, this computer's DNS refuses the lookup that the short
+   `mongodb+srv://` form needs: in step 4 turn on **Legacy URI String** and use that longer `mongodb://…` address
+   instead (same password and `/mtglobal_demo`). It works on Render too.
 
 ## 2. Cloudinary: photos and videos
 
-1. Sign up at **cloudinary.com** with a new account just for the demo (so the demo never touches the real website's photos later).
-2. On the **Dashboard** (or Settings → API Keys), copy **Cloud name**, **API Key** and **API Secret**.
+1. Sign up at **cloudinary.com** with a new account just for the demo (so the demo never touches the real website's photos later). No bank card is needed. If it asks for a cloud name, `mtglobal-demo` (lowercase, numbers, dashes); any questions about you can have any answer.
+2. **Settings** (⚙️) → **API Keys** (or the Dashboard): copy **Cloud name** (top of the page), **API Key** and **API Secret** (click 👁 / Reveal; it may ask for your password or an email code). No key listed: **Generate New API Key**. Nothing else needs setting up: the copy script makes the `mtglobal` folder. Keep the API Secret private.
+
+**Already have a Cloudinary account for another project?** It can be used too: the demo keeps everything in the `mtglobal` folder, never overwrites a file, and the website only deletes files under `mtglobal/`. Keep the account's cloud name, but **Generate New API Key** (name it `mtglobal-demo`) and give the demo that key, so it can be cut off alone by deleting the key. The free plan's monthly allowance is shared with the other project (see the Dashboard). Taking the demo down then means deleting only the `mtglobal` folder and that key.
 
 ## 3. The settings file on this computer
 
@@ -104,4 +109,5 @@ Whatever they change, step 4 puts the content back.
 ## Taking it down
 
 Render → the service → Settings → **Delete Web Service**; Atlas → the cluster → **Terminate**; Cloudinary → Media
-Library → delete the `mtglobal` folder. Then delete `.env.demo`.
+Library → delete the `mtglobal` folder (and the demo's API key, in an account shared with another project). Then
+delete `.env.demo`.

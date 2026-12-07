@@ -6,6 +6,13 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- The demo guide (`docs/demo-deploy.md`) now follows MongoDB Atlas's current screens: the quick setup that creates the database user, leaving out the sample data, and typing `0.0.0.0/0` to let the demo's host in, because Atlas no longer always shows an "Allow access from anywhere" button. The Cloudinary part says where to find the three values, and how to use a Cloudinary account that another project already uses (its own API key for the demo, everything kept in the `mtglobal` folder). It also says what to do when a computer can't look up Atlas's short address: use Atlas's longer "Legacy URI String" address instead.
+
+---
+
 ## [1.13.0] - 2026-12-07
 
 ### Added
