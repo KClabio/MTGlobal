@@ -729,4 +729,59 @@ check('login limit: keys are case-insensitive', lt.keyFor('email', ' An@Truong.V
   check('… the text file keeps the long address whole on one line', txt.split(/\r?\n/).some((l) => l.trim() === 'https://mtg.example' + longPath || l.endsWith(' https://mtg.example' + longPath)), txt);
 }
 
+// ---- Demo copy (docs/demo-deploy.md): hidden from search engines, and what the content copy takes ----
+{
+  const { robotsText, hiddenFromSearch, noindexHeader } = appRequire('./lib/sitemap.js');
+  const { productionWarnings } = appRequire('./lib/production-checks.js');
+  check('hidden only with HIDE_FROM_SEARCH=1', hiddenFromSearch({ HIDE_FROM_SEARCH: '1' }) && !hiddenFromSearch({}) && !hiddenFromSearch({ HIDE_FROM_SEARCH: '0' }) && !hiddenFromSearch({ HIDE_FROM_SEARCH: 'true' }));
+  const hiddenRobots = robotsText('https://demo.example', { hidden: true });
+  check('hidden: robots.txt closes the whole site and names no sitemap', hiddenRobots === 'User-agent: *\nDisallow: /\n', hiddenRobots);
+  const normalRobots = robotsText('https://mtg.vn', { hidden: false });
+  check('… the real website keeps its robots.txt (admin pages out, sitemap named)', normalRobots.includes('Disallow: /admin\n') && !normalRobots.includes('Disallow: /\n') && normalRobots.includes('Sitemap: https://mtg.vn/sitemap.xml'), normalRobots);
+  const headerOf = (hidden) => { const set = {}; let nexted = false; noindexHeader({ hidden })({}, { set: (k, v) => { set[k] = v; } }, () => { nexted = true; }); return { set, nexted }; };
+  check('hidden: every answer says "X-Robots-Tag: noindex, nofollow"', headerOf(true).set['X-Robots-Tag'] === 'noindex, nofollow' && headerOf(true).nexted);
+  check('… the real website sends no such header', Object.keys(headerOf(false).set).length === 0 && headerOf(false).nexted);
+  const complete = { NODE_ENV: 'production', TRUST_PROXY: '1', SESSION_COOKIE_SECURE: 'true', SITE_URL: 'https://mtg.vn', CLOUDINARY_CLOUD_NAME: 'x', SMTP_USER: 'u', SMTP_PASS: 'p' };
+  check('the live server log says when the site is hidden from search engines', productionWarnings({ ...complete, HIDE_FROM_SEARCH: '1' }).some((w) => w.includes('HIDE_FROM_SEARCH=1')));
+
+  const { COPIED, uploadPaths, looseUploadMentions, replaceUploads, cloudinaryOptions, cleanForDemo } = appRequire('./lib/demo-copy.js');
+  check('demo copy: never accounts, requests, sessions, visits, error logs or login counts',
+    ['users', 'quoterequests', 'sessions', 'pageviews', 'errorlogs', 'loginthrottles'].every((c) => !COPIED.includes(c)), COPIED);
+  check('… but every kind of public content', ['products', 'projects', 'partners', 'services', 'solutionpages', 'helpitems', 'articles', 'sitesettings'].every((c) => COPIED.includes(c)), COPIED);
+  const { ObjectId } = await import('mongodb');
+  const id = new ObjectId();
+  const when = new Date('2026-12-07T00:00:00Z');
+  const doc = {
+    _id: id, createdAt: when, logo: '/uploads/images/a.png', images: ['/uploads/images/b.jpg', '/assets/x.jpg'],
+    banners: { home: { image: '/uploads/images/c.webp' } }, sections: [{ media: [{ src: '/uploads/videos/d.mp4' }] }],
+    text: 'Xem ảnh /uploads/images/e.jpg ở đây', external: 'https://res.cloudinary.com/x/image/upload/y.jpg',
+  };
+  const found = [...uploadPaths(doc)].sort();
+  check('demo copy: finds uploaded photos and videos anywhere in a record (lists, banners, page sections)', found.join() === '/uploads/images/a.png,/uploads/images/b.jpg,/uploads/images/c.webp,/uploads/videos/d.mp4', found);
+  check('… a mention inside a longer text is listed to check by hand, not swapped', looseUploadMentions(doc).length === 1 && looseUploadMentions(doc)[0].startsWith('Xem ảnh'));
+  const map = new Map([['/uploads/images/a.png', 'https://res.cloudinary.com/demo/image/upload/v1/mtglobal/images/a.png'], ['/uploads/videos/d.mp4', 'https://res.cloudinary.com/demo/video/upload/v1/mtglobal/videos/d.mp4']]);
+  const out = replaceUploads(doc, map);
+  check('… swaps each one for its Cloudinary address', out.logo === map.get('/uploads/images/a.png') && out.sections[0].media[0].src === map.get('/uploads/videos/d.mp4'));
+  check('… keeps files it has no address for, built-in pictures and other addresses', out.images[0] === '/uploads/images/b.jpg' && out.images[1] === '/assets/x.jpg' && out.external === doc.external && out.text === doc.text);
+  check('… keeps record ids and dates as they are', out._id === id && out.createdAt === when);
+  check('… and leaves the original record untouched', doc.logo === '/uploads/images/a.png' && doc.sections[0].media[0].src === '/uploads/videos/d.mp4');
+  const img = cloudinaryOptions('/uploads/images/9d29-ab.jpg');
+  const vid = cloudinaryOptions('/uploads/videos/f86.mp4');
+  const pdf = cloudinaryOptions('/uploads/documents/ho-so.pdf');
+  check('… photos and videos go where the site\'s own uploads go (mtglobal/<folder>/<name>), never overwriting',
+    img.folder === 'mtglobal/images' && img.public_id === '9d29-ab' && img.resource_type === 'image' && img.overwrite === false
+    && vid.folder === 'mtglobal/videos' && vid.public_id === 'f86' && vid.resource_type === 'video', { img, vid });
+  check('… other files (PDF) are plain files that keep their extension', pdf.resource_type === 'raw' && pdf.public_id === 'ho-so.pdf', pdf);
+  // Found by the copy trial: the partner logos sit one folder deeper and were left out (broken logos on the demo)
+  const logo = '/uploads/images/partners/vex-robotics.png';
+  check('… a photo in a deeper folder (partner logos) is found and swapped too', uploadPaths({ logo }).has(logo) && looseUploadMentions({ logo }).length === 0);
+  const logoOpts = cloudinaryOptions(logo);
+  check('… it keeps the mtglobal/<folder>/<name> shape', logoOpts.folder === 'mtglobal/images' && logoOpts.public_id === 'partners-vex-robotics' && logoOpts.resource_type === 'image', logoOpts);
+  const { cloudinaryPublicId } = appRequire('./lib/cloudinary-storage.js');
+  check('… so the admin can still delete it from Cloudinary', !!cloudinaryPublicId(`https://res.cloudinary.com/demo/image/upload/v1/${logoOpts.folder}/${logoOpts.public_id}.png`, 'demo'));
+  const settings = cleanForDemo('sitesettings', { requestEmails: ['staff@mtg.vn'], contactInfo: { phone: '0901' } });
+  check('… the staff email list of Cài đặt chung is emptied; the company\'s public details stay', settings.requestEmails.length === 0 && settings.contactInfo.phone === '0901');
+  check('… other records go as they are', cleanForDemo('products', doc) === doc);
+}
+
 process.exit(result() ? 1 : 0);

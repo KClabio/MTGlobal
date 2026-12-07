@@ -1,0 +1,40 @@
+# The demo copy of the website on Render (render.com), for showing customers: docs/demo-deploy.md, step by step.
+# Render reads this file when a "Blueprint" is made from the GitHub repository. Values marked sync: false are typed in
+# Render's dashboard when it asks (they are private and never go in git); the others are filled in here.
+services:
+  - type: web
+    name: mtglobal-demo
+    runtime: node
+    plan: free # sleeps after 15 minutes without visitors; the next visit waits about a minute ("starter" never sleeps)
+    region: singapore # the closest to Vietnam
+    branch: main # GitHub's main moves only at a release, so the demo shows the latest released version
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      # A demo: search engines are asked to leave the whole site out (lib/sitemap.js)
+      - key: HIDE_FROM_SEARCH
+        value: "1"
+      - key: SESSION_SECRET
+        generateValue: true
+      # MongoDB Atlas address, with the database name: mongodb+srv://…mongodb.net/mtglobal_demo?retryWrites=true&w=majority
+      - key: MONGO_URI
+        sync: false
+      # The demo's own address, e.g. https://mtglobal-demo.onrender.com (no slash at the end)
+      - key: SITE_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # No SMTP_ settings: the demo sends no emails. No GOOGLE_ settings: no "Đăng nhập bằng Google" button.

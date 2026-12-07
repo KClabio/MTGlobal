@@ -14,6 +14,7 @@ The bilingual (Vietnamese / English) website of **Công ty TNHH Công nghệ M�
 - **The website** shows MTG's robots, STEM lab solutions and services, in Vietnamese and English.
 - **To change anything**, sign in and open **Admin** (address ending in `/admin`). No coding needed.
 - **Stuck?** Ask the person who owns the website (the *Owner* account).
+- **A demo copy to show customers** (free hosting, hidden from Google): [docs/demo-deploy.md](docs/demo-deploy.md).
 
 ### I want to…
 
@@ -141,6 +142,7 @@ Uploaded photos and the database are not stored in this repository — copy them
 - **Website** giới thiệu robot, giải pháp phòng Lab STEM và dịch vụ của MTG, bằng tiếng Việt và tiếng Anh.
 - **Muốn thay đổi nội dung**, đăng nhập rồi mở **Quản trị** (địa chỉ kết thúc bằng `/admin`). Không cần biết lập trình.
 - **Gặp khó khăn?** Hỏi người quản lý website (tài khoản *Chủ sở hữu*).
+- **Bản demo cho khách xem** (chạy miễn phí, ẩn khỏi Google): [docs/demo-deploy.md](docs/demo-deploy.md).
 
 ### Tôi muốn…
 

@@ -6,6 +6,15 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Added
+- **A demo copy of the website for showing customers.** It runs for free on Render (the website), MongoDB Atlas (the content) and Cloudinary (photos and videos), and is set up from the new step-by-step guide `docs/demo-deploy.md`. A new script copies the public content of this computer into the demo (pages, products, projects, partners, services, help questions, company details) and sends the uploaded photos and videos to Cloudinary. It never copies accounts, customer requests, visit counts or error logs, and it empties the staff email list. Running it again brings the demo's content up to date.
+- **A "hide from Google" switch** for such copies: with it on, search engines are asked to leave the whole site out, so the demo never competes with the real website. The real website's log warns if it is ever switched on there.
+- The script that gives someone a role (`make-admin.js`) can now work on the demo's accounts too, so the owner can become the demo's owner after registering there.
+
+---
+
 ## [1.12.0] - 2026-12-06
 
 ### Added

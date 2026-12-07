@@ -73,6 +73,8 @@ if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
 // Browser protections on every page and file (lib/security-headers.js); "X-Powered-By: Express" is not sent
 app.disable('x-powered-by');
 app.use(require('./lib/security-headers').securityHeaders());
+// A demo copy (HIDE_FROM_SEARCH=1) asks search engines to leave every page and file out (lib/sitemap.js)
+app.use(require('./lib/sitemap').noindexHeader());
 app.use(cookieParser());
 // Light/dark theme preference (shared by the website and the admin), light by default
 app.use((req, res, next) => {
