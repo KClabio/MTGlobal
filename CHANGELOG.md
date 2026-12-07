@@ -6,7 +6,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.13.0] - 2026-12-07
 
 ### Added
 - **A demo copy of the website for showing customers.** It runs for free on Render (the website), MongoDB Atlas (the content) and Cloudinary (photos and videos), and is set up from the new step-by-step guide `docs/demo-deploy.md`. A new script copies the public content of this computer into the demo (pages, products, projects, partners, services, help questions, company details) and sends the uploaded photos and videos to Cloudinary. It never copies accounts, customer requests, visit counts or error logs, and it empties the staff email list. Running it again brings the demo's content up to date.
@@ -15,7 +15,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [1.12.0] - 2026-12-06
+## [1.12.0] - 2026-12-06 · `b70f019`
 
 ### Added
 - **STEM equipment can be marked "Sắp ra mắt".** The "Sắp ra mắt" switch in Admin → Thiết bị now shows on the website, as it already did for robots: a badge on the item's card (also on a card without a photo) and a note on its page, "Thông tin chi tiết và hình ảnh của thiết bị này đang được hoàn thiện và sẽ sớm được cập nhật", with a "Yêu cầu tư vấn" button. "Phần mềm quản lý và tổ chức dạy học" (Phần I: Thiết bị hạ tầng), which has no photo or description yet, is marked this way.
