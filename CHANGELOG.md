@@ -6,6 +6,16 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Trải nghiệm STEM, Robotics & AI: new photos and tab names.** The Robotics & AI programme now shows 4 photos of children driving VEX AIM robots at the Robot Lab, and one of them is the page's main picture. The programmes are now called "Robotics & AI (VEX AIM)", "Trải nghiệm Maker" and "Nông nghiệp thông minh IoT" (in English: "Maker Experience" and "Smart Farming IoT"). The Maker programme has 7 photos and Nông nghiệp thông minh IoT 11, following the company's updated photo folders.
+  ![Trải nghiệm STEM: the Robotics & AI (VEX AIM) programme with its new photos](docs/screenshots/1.14.0/trai-nghiem-robotics.jpg)
+  ![The Smart Farming IoT programme on a phone, in English, dark theme](docs/screenshots/1.14.0/trai-nghiem-farm-phone-en-dark.jpg)
+- A one-off script, `scripts/update-trai-nghiem-photos.js`, writes the new photos and names into a copy's database, leaving anything changed in the admin as it is (`--env-file .env.demo` for the demo).
+
+---
+
 ## [1.13.1] - 2026-12-07
 
 **Deployed successfully on Render.** The demo copy of the website for customers (version 1.13.0) is online at **https://mtglobal-demo.onrender.com**: the website on Render (free plan, Singapore), its content in MongoDB Atlas and its photos and videos in Cloudinary, hidden from Google, with no real accounts or requests. It was set up by following `docs/demo-deploy.md`, which this version corrects where the real screens differed.

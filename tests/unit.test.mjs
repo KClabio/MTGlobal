@@ -697,9 +697,9 @@ check('login limit: keys are case-insensitive', lt.keyFor('email', ' An@Truong.V
   check('programmes: objects instead of values are read as empty, a repeated heading keeps its first value', JSON.stringify(odd.data.modules) === '[]' && odd.data.modulesTitleVi === 'Đầu', odd);
 
   const all = TRAI_NGHIEM_CONTENT.modules.flatMap((m) => m.images).concat([TRAI_NGHIEM_CONTENT.heroImage, TRAI_NGHIEM_CONTENT.cardImage]);
-  check('Trải nghiệm STEM content: 3 programmes in both languages (Robotics AI without photos yet), 8 + 15 photos, every picture file shipped',
+  check('Trải nghiệm STEM content: 3 programmes in both languages, 4 + 7 + 11 photos, banner from VEX AIM, every picture file shipped',
     TRAI_NGHIEM_CONTENT.modules.length === 3 && TRAI_NGHIEM_CONTENT.modules.every((m) => /^[a-z0-9]{1,16}$/.test(m.uid) && m.titleVi && m.titleEn && m.tabVi && m.tabEn && m.textVi && m.textEn)
-      && TRAI_NGHIEM_CONTENT.modules.map((m) => m.images.length).join() === '0,8,15' && all.every((p) => p.startsWith('/assets/dich-vu/trai-nghiem-stem/') && existsSync(`${ROOT}public${p}`)),
+      && TRAI_NGHIEM_CONTENT.modules.map((m) => m.images.length).join() === '4,7,11' && TRAI_NGHIEM_CONTENT.heroImage.includes('/vex-aim/') && all.every((p) => p.startsWith('/assets/dich-vu/trai-nghiem-stem/') && existsSync(`${ROOT}public${p}`)),
     all.filter((p) => !existsSync(`${ROOT}public${p}`)));
   const q = STARTER_QUESTIONS['trai-nghiem-stem'];
   check('Trải nghiệm STEM form: the programme (required), age, participants, province; choices in both languages',

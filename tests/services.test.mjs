@@ -610,19 +610,22 @@ await suite(async (b) => {
     await b.viewport(1280, 900);
     await nav('/dich-vu/trai-nghiem-stem?lang=vi', 300);
     let s = await state();
-    check('1280 px: heading, 4 tabs with the short names, the first open (Robotics & AI: text only, no photos)',
-      s.heading === 'Các chương trình trải nghiệm' && s.listShown && s.tabs.length === 4 && s.tabs[0] === 'Robotics & AI' && s.tabs[2] === 'Nông nghiệp thông minh'
-      && s.selected === 0 && s.shown.join() === '0' && s.title === 'Trải nghiệm STEM – Robotics AI' && s.photos === 0 && s.more === null, s);
+    check('1280 px: heading, 4 tabs with the short names, the first open (Robotics & AI: its 4 VEX AIM photos, no "Xem thêm")',
+      s.heading === 'Các chương trình trải nghiệm' && s.listShown && s.tabs.length === 4 && s.tabs[0] === 'Robotics & AI (VEX AIM)' && s.tabs[1] === 'Trải nghiệm Maker' && s.tabs[2] === 'Nông nghiệp thông minh IoT'
+      && s.selected === 0 && s.shown.join() === '0' && s.title === 'Trải nghiệm STEM – Robotics AI' && s.photos === 4 && s.cols === 3 && s.more === null, s);
+    await shot('trai-nghiem-robotics-1280');
+    const banner = await ev(`(() => { const img = document.querySelector('.service-hero-media img'); return img ? (img.currentSrc || img.src) : null; })()`);
+    check('the page\'s main picture is the VEX AIM Robot Lab photo', /vex-aim\/ca-lop-quanh-san-robot/.test(banner || ''), banner);
 
-    // A real click on the farm tab: its panel, 6 photos in 3 columns and "Xem thêm 9 ảnh", which opens the other 9
+    // A real click on the farm tab: its panel, 6 photos in 3 columns and "Xem thêm 5 ảnh", which opens the other 5
     await clickAt('.service-modules [role="tab"]:nth-child(3)'); await sleep(400);
     s = await state();
-    check('click "Nông nghiệp thông minh": only its panel, 6 photos in 3 columns, "Xem thêm 9 ảnh"',
-      s.selected === 2 && s.shown.join() === '2' && s.title === farm.titleVi && s.photos === 6 && s.cols === 3 && s.more === 'Xem thêm 9 ảnh', s);
+    check('click "Nông nghiệp thông minh IoT": only its panel, 6 photos in 3 columns, "Xem thêm 5 ảnh"',
+      s.selected === 2 && s.shown.join() === '2' && s.title === farm.titleVi && s.photos === 6 && s.cols === 3 && s.more === 'Xem thêm 5 ảnh', s);
     await shot('trai-nghiem-farm-1280');
     await clickAt('.service-modules [role="tabpanel"]:not([hidden]) .module-more summary'); await sleep(300);
     s = await state();
-    check('"Xem thêm 9 ảnh" shows all 15 farm photos', s.photos === 15, s);
+    check('"Xem thêm 5 ảnh" shows all 11 farm photos', s.photos === 11, s);
 
     // Keyboard: arrows and Home/End move between tabs (real key presses on the focused tab)
     await ev(`document.querySelector('.service-modules [role="tab"][aria-selected="true"]').focus()`);
@@ -675,8 +678,8 @@ await suite(async (b) => {
     await nav('/dich-vu/trai-nghiem-stem?lang=en', 300);
     await clickAt('.service-modules [role="tab"]:nth-child(3)'); await sleep(400);
     s = await state();
-    check('EN: "Our programmes", English tab names, "See 9 more photos" (an untranslated programme falls back to Vietnamese)',
-      s.heading === 'Our programmes' && s.tabs[1] === 'Crafts – Science – Robotics' && s.tabs[2] === 'Smart Farming' && s.tabs[3] === LONG.tabVi && s.more === 'See 9 more photos', s);
+    check('EN: "Our programmes", English tab names, "See 5 more photos" (an untranslated programme falls back to Vietnamese)',
+      s.heading === 'Our programmes' && s.tabs[0] === 'Robotics & AI (VEX AIM)' && s.tabs[1] === 'Maker Experience' && s.tabs[2] === 'Smart Farming IoT' && s.tabs[3] === LONG.tabVi && s.more === 'See 5 more photos', s);
     await nav('/dich-vu/trai-nghiem-stem?lang=vi', 100);
 
     // Printing: every programme and every photo, no tabs or "Xem thêm"
@@ -688,7 +691,7 @@ await suite(async (b) => {
       more: [...document.querySelectorAll('.module-more summary')].some((t) => t.getBoundingClientRect().height > 0) })`);
     await b.printMedia(false);
     await ev(`window.dispatchEvent(new Event('afterprint'))`);
-    check('print: all 4 programmes and all 25 photos, without the tabs or "Xem thêm"', printed.panels === 4 && printed.photos === 25 && !printed.tabs && !printed.more, printed);
+    check('print: all 4 programmes and all 24 photos, without the tabs or "Xem thêm"', printed.panels === 4 && printed.photos === 24 && !printed.tabs && !printed.more, printed);
 
     // Without JavaScript (the page as the server sends it): the tab row is hidden and no programme is
     const html = await (await fetch(`${BASE}/dich-vu/trai-nghiem-stem?lang=vi`)).text();
