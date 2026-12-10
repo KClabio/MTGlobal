@@ -610,12 +610,16 @@ await suite(async (b) => {
     await b.viewport(1280, 900);
     await nav('/dich-vu/trai-nghiem-stem?lang=vi', 300);
     let s = await state();
-    check('1280 px: heading, 4 tabs with the short names, the first open (Robotics & AI: its 4 VEX AIM photos, no "Xem thêm")',
+    const robo = MODULES[0];
+    check(`1280 px: heading, 4 tabs with the short names, the first open ("Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc": 6 of its ${robo.images.length} photos, "Xem thêm ${robo.images.length - 6} ảnh")`,
       s.heading === 'Các chương trình trải nghiệm' && s.listShown && s.tabs.length === 4 && s.tabs[0] === 'Robotics & AI (VEX AIM)' && s.tabs[1] === 'Trải nghiệm Maker' && s.tabs[2] === 'Nông nghiệp thông minh IoT'
-      && s.selected === 0 && s.shown.join() === '0' && s.title === 'Trải nghiệm STEM – Robotics AI' && s.photos === 4 && s.cols === 3 && s.more === null, s);
+      && s.selected === 0 && s.shown.join() === '0' && s.title === 'Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc' && s.photos === 6 && s.cols === 3 && s.more === `Xem thêm ${robo.images.length - 6} ảnh`, s);
     await shot('trai-nghiem-robotics-1280');
+    const roboPhotos = await ev(`[...document.querySelectorAll('.service-modules [role="tabpanel"]:not([hidden]) .module-photos img')].map((i) => i.getAttribute('src'))`);
+    check('the Robotics programme\'s photos come from the NIC Hòa Lạc folder, none of them twice', roboPhotos.length === robo.images.length && new Set(roboPhotos).size === roboPhotos.length
+      && roboPhotos.every((p) => p.includes('/robotics-ai-iot-nic-hoa-lac/')), roboPhotos);
     const banner = await ev(`(() => { const img = document.querySelector('.service-hero-media img'); return img ? (img.currentSrc || img.src) : null; })()`);
-    check('the page\'s main picture is the VEX AIM Robot Lab photo', /vex-aim\/ca-lop-quanh-san-robot/.test(banner || ''), banner);
+    check('the page\'s main picture is the Robot Lab photo, from the NIC Hòa Lạc folder', /robotics-ai-iot-nic-hoa-lac\/ca-lop-quanh-san-robot/.test(banner || ''), banner);
 
     // A real click on the farm tab: its panel, 6 photos in 3 columns and "Xem thêm 5 ảnh", which opens the other 5
     await clickAt('.service-modules [role="tab"]:nth-child(3)'); await sleep(400);
@@ -676,6 +680,8 @@ await suite(async (b) => {
 
     // English
     await nav('/dich-vu/trai-nghiem-stem?lang=en', 300);
+    s = await state();
+    check('EN: the first programme\'s English heading', s.title === 'Robotics, AI & IoT Experience at NIC Hoa Lac', s.title);
     await clickAt('.service-modules [role="tab"]:nth-child(3)'); await sleep(400);
     s = await state();
     check('EN: "Our programmes", English tab names, "See 5 more photos" (an untranslated programme falls back to Vietnamese)',
@@ -691,7 +697,8 @@ await suite(async (b) => {
       more: [...document.querySelectorAll('.module-more summary')].some((t) => t.getBoundingClientRect().height > 0) })`);
     await b.printMedia(false);
     await ev(`window.dispatchEvent(new Event('afterprint'))`);
-    check('print: all 4 programmes and all 24 photos, without the tabs or "Xem thêm"', printed.panels === 4 && printed.photos === 24 && !printed.tabs && !printed.more, printed);
+    const allPhotos = MODULES.reduce((n, m) => n + m.images.length, 0);
+    check(`print: all 4 programmes and all ${allPhotos} photos, without the tabs or "Xem thêm"`, printed.panels === 4 && printed.photos === allPhotos && !printed.tabs && !printed.more, printed);
 
     // Without JavaScript (the page as the server sends it): the tab row is hidden and no programme is
     const html = await (await fetch(`${BASE}/dich-vu/trai-nghiem-stem?lang=vi`)).text();

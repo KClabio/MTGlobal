@@ -6,6 +6,16 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Trải nghiệm STEM, Robotics & AI: the Robotics programme is now "Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc".** At the customer's request the programme's heading is now "Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc" (in English: "Robotics, AI & IoT Experience at NIC Hoa Lac"), and its text also mentions building IoT circuits with sensors and LEDs. It shows 13 photos from the company's renamed folder: the Robot Lab and VEX AIM photos, plus 10 new photos of children building IoT kits at NIC Hòa Lạc (6 on screen, the rest under "Xem thêm 7 ảnh"). The Robot Lab photo that appeared twice is gone. The tab keeps its name, "Robotics & AI (VEX AIM)".
+  ![The Robotics programme with its new heading, text and photos](docs/screenshots/1.14.1/trai-nghiem-nic-hoa-lac.jpg)
+  ![The same programme on a phone](docs/screenshots/1.14.1/trai-nghiem-nic-hoa-lac-phone.jpg)
+- `scripts/update-trai-nghiem-photos.js` now also writes the new heading, text and photos into a copy's database (`--env-file .env.demo` for the demo), still leaving anything changed in the admin as it is.
+
+---
+
 ## [1.14.0] - 2026-12-10
 
 ### Changed

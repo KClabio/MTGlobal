@@ -1126,8 +1126,9 @@ await suite(async (b) => {
       const added = await ev(`(() => { const rows = document.querySelectorAll('#moduleRows > [data-row]'); const row = rows[rows.length - 1];
         const uid = row.querySelector('input[name="moduleUid"]').value; const box = row.querySelector('input[type="file"]');
         return { n: rows.length, uid, box: box.name, count: document.querySelector('[data-svc-part="modules"] [data-part-meta]').textContent.trim(), num: row.querySelector('[data-row-num]').textContent, open: row.classList.contains('is-open'), focused: row.contains(document.activeElement) }; })()`);
-      check('"Thêm chương trình": a 4th row with its own id (module__<id> upload box), open and focused, numbered 4, the part says "4 chương trình · 22 ảnh"',
-        added.n === 4 && /^[a-z0-9]{1,16}$/.test(added.uid) && added.box === 'module__' + added.uid && added.count === '4 chương trình · 22 ảnh' && added.num === '4' && added.open && added.focused, added);
+      const tnPhotoTotal = TRAI_NGHIEM_CONTENT.modules.reduce((n, m) => n + m.images.length, 0);
+      check(`"Thêm chương trình": a 4th row with its own id (module__<id> upload box), open and focused, numbered 4, the part says "4 chương trình · ${tnPhotoTotal} ảnh"`,
+        added.n === 4 && /^[a-z0-9]{1,16}$/.test(added.uid) && added.box === 'module__' + added.uid && added.count === `4 chương trình · ${tnPhotoTotal} ảnh` && added.num === '4' && added.open && added.focused, added);
       await b.viewport(390, 844);
       const wide = await ev(`document.documentElement.scrollWidth > innerWidth`);
       check('390 px: the "Chương trình" part with its photo rows fits the screen', !wide);
@@ -1166,14 +1167,16 @@ await suite(async (b) => {
       check('rows start closed, each line showing its title', cards.length === 5 && cards.every((r) => !r.open) && cards[0].name === 'Hồ sơ học thuật' && cards[4].name === 'Hồ sơ ứng tuyển', cards);
       await nav(`/admin/dich-vu/${tn._id}/sua`);
       o = await outline();
-      check('Trải nghiệm STEM: Thông tin chính, Ảnh, Chương trình ("3 chương trình · 22 ảnh"), Biểu mẫu yêu cầu',
-        o.map((p) => p.name).join('|') === 'Thông tin chính|Ảnh|Chương trình|Biểu mẫu yêu cầu' && o[2].meta === '3 chương trình · 22 ảnh', o);
+      const tnCounts = TRAI_NGHIEM_CONTENT.modules.map((m) => m.images.length);
+      const tnTotal = tnCounts.reduce((a, n) => a + n, 0);
+      check(`Trải nghiệm STEM: Thông tin chính, Ảnh, Chương trình ("3 chương trình · ${tnTotal} ảnh"), Biểu mẫu yêu cầu`,
+        o.map((p) => p.name).join('|') === 'Thông tin chính|Ảnh|Chương trình|Biểu mẫu yêu cầu' && o[2].meta === `3 chương trình · ${tnTotal} ảnh`, o);
       const mods = await ev(`[...document.querySelectorAll('#moduleRows > [data-row]')].map((r) => r.querySelector('[data-row-name]').textContent.trim() + ' / ' + r.querySelector('[data-row-meta]').textContent.trim())`);
       // The titles all start "Trải nghiệm STEM…", so a line shows the programme's short tab name when it has one
-      check('each programme line: its short tab name and its photo count', mods.join('|') === 'Robotics & AI (VEX AIM) / 4 ảnh|Trải nghiệm Maker / 7 ảnh|Nông nghiệp thông minh IoT / 11 ảnh', mods);
+      check('each programme line: its short tab name and its photo count', mods.join('|') === `Robotics & AI (VEX AIM) / ${tnCounts[0]} ảnh|Trải nghiệm Maker / ${tnCounts[1]} ảnh|Nông nghiệp thông minh IoT / ${tnCounts[2]} ảnh`, mods);
       const noShort = await ev(`(() => { const row = document.querySelector('#moduleRows > [data-row]:first-child'); const tab = row.querySelector('[data-row-short]'); tab.value = ''; tab.dispatchEvent(new Event('input', { bubbles: true }));
         return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(row.querySelector('[data-row-name]').textContent.trim())))); })()`);
-      check('… and its full title when the short name is empty', noShort === 'Trải nghiệm STEM – Robotics AI', noShort);
+      check('… and its full title when the short name is empty', noShort === 'Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc', noShort);
 
       // Opening and closing: a click on "Sửa", Enter on a part's line, a row's "Sửa"; typing renames the row's line
       await nav(`/admin/dich-vu/${duHoc._id}/sua`);
