@@ -6,7 +6,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.14.2] - 2026-12-10
 
 ### Changed
 - **Trải nghiệm STEM, Robotics & AI: the Maker and Nông nghiệp thông minh IoT texts now say concretely what children do.** Like the Robotics programme, each opens with where and for whom, and lists five activities. Trải nghiệm Maker: MTG brings UNIMAT mini machine tools (a small scroll saw and drill) to the school, for kindergarten and primary children, run class by class. Nông nghiệp thông minh IoT: in a high-tech greenhouse, children see sensors for temperature and humidity, automatic watering and fertilising, and the greenhouse watched and controlled from a phone, then plant and harvest for themselves. Headings, tab names and photos are unchanged.
@@ -16,7 +16,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [1.14.1] - 2026-12-10
+## [1.14.1] - 2026-12-10 · `2bf0836`
 
 ### Changed
 - **Trải nghiệm STEM, Robotics & AI: the Robotics programme is now "Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc".** At the customer's request the programme's heading is now "Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc" (in English: "Robotics, AI & IoT Experience at NIC Hoa Lac"), and its text also mentions building IoT circuits with sensors and LEDs. It shows 13 photos from the company's renamed folder: the Robot Lab and VEX AIM photos, plus 10 new photos of children building IoT kits at NIC Hòa Lạc (6 on screen, the rest under "Xem thêm 7 ảnh"). The Robot Lab photo that appeared twice is gone. The tab keeps its name, "Robotics & AI (VEX AIM)".
