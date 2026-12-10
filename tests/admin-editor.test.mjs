@@ -61,7 +61,7 @@ await suite(async (b) => {
       vi: [[null, ['Tổng quan']], ['Robotics thông minh', ['Sản phẩm robot']], ['Giải pháp', ['Tư vấn, thiết kế & triển khai', 'Thiết bị, học liệu, Robot STEM', 'Workshop trải nghiệm STEM', 'Đào tạo STEM', 'Dự án tham khảo', 'Tập huấn & triển khai']], ['Dịch vụ', svcNames('vi')], ['Tin tức', ['Tin tức']], ['Về MTG & Liên hệ', ['Thông tin công ty', 'Đối tác đồng hành', 'Hỗ trợ']], ['Quản lý', ['Yêu cầu tư vấn', 'Người dùng', 'Cài đặt chung', 'Nhật ký lỗi']]],
       en: [[null, ['Overview']], ['Smart Robotics', ['Robot products']], ['Solutions', ['Consulting, design & deployment', 'Equipment, materials & STEM robots', 'Hands-on STEM workshops', 'STEM training', 'Reference projects', 'Training & rollout']], ['Services', svcNames('en')], ['News', ['News']], ['About & Contact', ['Company info', 'Partners', 'Help']], ['Management', ['Consultation requests', 'Users', 'General settings', 'Error log']]],
     };
-    check('the two services are "Tư vấn du học" and "Trải nghiệm STEM, Robotics & AI"', JSON.stringify([...svcNames('vi')].sort()) === JSON.stringify(['Trải nghiệm STEM, Robotics & AI', 'Tư vấn du học']), svcNames('vi'));
+    check('the three services are "Tư vấn du học", "Trải nghiệm STEM, Robotics & AI" and "Đào tạo thi đấu Robotics cho học sinh"', JSON.stringify([...svcNames('vi')].sort()) === JSON.stringify(['Trải nghiệm STEM, Robotics & AI', 'Tư vấn du học', 'Đào tạo thi đấu Robotics cho học sinh'].sort()), svcNames('vi'));
     // Each service link opens that service's editor, highlighted there alone; the editor links back to the list
     for (const s of services) {
       const href = `/admin/dich-vu/${s._id}/sua`;

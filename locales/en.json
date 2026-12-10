@@ -14,6 +14,7 @@
     "services": "Services",
     "serviceStudyAbroad": "Study Abroad Consulting",
     "serviceExperience": "STEM, Robotics & AI Experiences",
+    "serviceRobotics": "Robotics Training & Competition Coaching for Students",
     "news": "News",
     "about": "About MTG",
     "contact": "Contact",
@@ -123,6 +124,7 @@
       "san-pham-robot": "Smart Robot Products",
       "tu-van-du-hoc": "Study Abroad Consulting",
       "trai-nghiem-stem": "STEM, Robotics & AI Experiences",
+      "dao-tao-thi-dau-robotics": "Robotics Training & Competition Coaching for Students",
       "khac": "Other"
     },
     "interestGroup": {
@@ -363,6 +365,7 @@
       "giai-phap-stem-lab": "STEM Lab consulting, design & deployment",
       "tu-van-du-hoc": "Study Abroad Consulting",
       "trai-nghiem-stem": "STEM, Robotics & AI Experiences",
+      "dao-tao-thi-dau-robotics": "Robotics Training & Competition Coaching for Students",
       "khac": "Other",
       "thiet-bi-stem": "Equipment, learning materials & STEM robots",
       "workshop-stem": "Hands-on STEM workshops",

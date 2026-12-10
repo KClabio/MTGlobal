@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 const INTEREST_GROUPS = [
   { key: 'solutions', codes: ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem'] },
   { key: 'products', codes: ['san-pham-robot'] },
-  { key: 'services', codes: ['tu-van-du-hoc', 'trai-nghiem-stem'] },
+  { key: 'services', codes: ['tu-van-du-hoc', 'trai-nghiem-stem', 'dao-tao-thi-dau-robotics'] },
 ];
 const INTERESTED_IN = [...INTEREST_GROUPS.flatMap((g) => g.codes), 'khac'];
 

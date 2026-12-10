@@ -14,6 +14,7 @@
     "services": "Dịch vụ",
     "serviceStudyAbroad": "Tư vấn du học",
     "serviceExperience": "Trải nghiệm STEM, Robotics & AI",
+    "serviceRobotics": "Đào tạo thi đấu Robotics cho học sinh",
     "news": "Tin tức",
     "about": "Về MTG",
     "contact": "Liên hệ",
@@ -123,6 +124,7 @@
       "san-pham-robot": "Sản phẩm Robot thông minh",
       "tu-van-du-hoc": "Tư vấn du học",
       "trai-nghiem-stem": "Trải nghiệm STEM, Robotics & AI",
+      "dao-tao-thi-dau-robotics": "Đào tạo thi đấu Robotics cho học sinh",
       "khac": "Khác"
     },
     "interestGroup": {
@@ -363,6 +365,7 @@
       "giai-phap-stem-lab": "Tư vấn, thiết kế & triển khai phòng Lab STEM",
       "tu-van-du-hoc": "Tư vấn du học",
       "trai-nghiem-stem": "Trải nghiệm STEM, Robotics & AI",
+      "dao-tao-thi-dau-robotics": "Đào tạo thi đấu Robotics cho học sinh",
       "khac": "Khác",
       "thiet-bi-stem": "Thiết bị, học liệu, Robot STEM",
       "workshop-stem": "Workshop trải nghiệm STEM",

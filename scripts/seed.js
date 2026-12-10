@@ -15,7 +15,7 @@ const { upsertRobotStem } = require('./add-robot-stem');
 const { addStairRobotMedia } = require('./add-stair-robot-media');
 const { resetSolutionPage, SLUGS: SOLUTION_SLUGS } = require('../lib/solution-pages');
 const { migrateBanners } = require('./migrate-banners');
-const { STARTER_QUESTIONS, DU_HOC_CONTENT, TRAI_NGHIEM_CONTENT } = require('../lib/service-content');
+const { STARTER_QUESTIONS, DU_HOC_CONTENT, TRAI_NGHIEM_CONTENT, ROBOTICS_TRAINING_CONTENT } = require('../lib/service-content');
 
 const SOURCE_DIR = path.join(__dirname, '..', 'source-assets');
 const PPTX_PATH = path.join(SOURCE_DIR, 'pptx', 'MTG - giải pháp LAB STEM (1).pptx');
@@ -241,6 +241,13 @@ const SERVICES = [
     ...TRAI_NGHIEM_CONTENT,
     order: 1,
   },
+  {
+    slug: 'dao-tao-thi-dau-robotics',
+    titleVi: 'Đào tạo thi đấu Robotics cho học sinh', titleEn: 'Robotics Training & Competition Coaching for Students',
+    // Text, pictures, the "Lộ trình theo cấp học" cards, steps and gallery (lib/service-content.js)
+    ...ROBOTICS_TRAINING_CONTENT,
+    order: 2,
+  },
 ];
 
 async function main() {
@@ -309,7 +316,7 @@ async function main() {
     });
   }
 
-  console.log('Đang tạo dịch vụ (Tư vấn du học, Trải nghiệm STEM, Robotics & AI)...');
+  console.log('Đang tạo dịch vụ (Tư vấn du học, Trải nghiệm STEM, Robotics & AI, Đào tạo thi đấu Robotics cho học sinh)...');
   for (const s of SERVICES) {
     await Service.create({ ...s, bodyVi: toPlainText(s.bodyVi), bodyEn: toPlainText(s.bodyEn), questions: STARTER_QUESTIONS[s.slug] || [] });
   }

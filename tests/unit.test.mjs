@@ -718,6 +718,26 @@ check('login limit: keys are case-insensitive', lt.keyFor('email', ' An@Truong.V
   const q = STARTER_QUESTIONS['trai-nghiem-stem'];
   check('Trải nghiệm STEM form: the programme (required), age, participants, province; choices in both languages',
     q.map((x) => x.key).join() === 'program,level,participants,province' && q[0].required && q[0].options.length === 4 && q.every((x) => x.type !== 'choice' || x.options.every((o) => o.vi && o.en)), q);
+
+  // Đào tạo thi đấu Robotics cho học sinh: a student form within the editor's limits, the page's parts and pictures
+  const { ROBOTICS_TRAINING_CONTENT: RT } = appRequire('./lib/service-content.js');
+  const { QUESTION_TYPES, CARD_ICONS } = appRequire('./models/Service.js');
+  const { INTERESTED_IN } = appRequire('./models/QuoteRequest.js');
+  const rq = STARTER_QUESTIONS['dao-tao-thi-dau-robotics'];
+  check('Robotics training form: 10 questions (the most a service allows), valid keys and types, both languages; name, class, sender and need required',
+    rq.length === LIMITS.questions && new Set(rq.map((x) => x.key)).size === rq.length && rq.every((x) => /^[a-z0-9_-]{1,32}$/.test(x.key) && QUESTION_TYPES.includes(x.type) && x.labelVi && x.labelEn)
+      && rq.every((x) => x.type !== 'choice' || (x.options.length <= LIMITS.options && x.options.every((o) => o.vi && o.en)))
+      && rq.filter((x) => x.required).map((x) => x.key).join() === 'sender,student-name,grade,need'
+      && rq.find((x) => x.key === 'grade').options.map((o) => o.vi).join() === ['Mầm non', ...Array.from({ length: 12 }, (_, i) => `Lớp ${i + 1}`)].join(), rq.map((x) => x.key));
+  const rtPictures = [RT.heroImage, RT.cardImage, ...RT.gallery];
+  check('Robotics training page: 4 level cards, 5 steps, 4 gallery photos, valid icons, every picture shipped, its topic on the request list',
+    RT.cards.length === 4 && RT.cards.every((c) => CARD_ICONS.includes(c.icon) && c.titleVi && c.titleEn && c.itemsVi.length === c.itemsEn.length) && RT.steps.length === 5 && RT.gallery.length === 4
+      && rtPictures.every((p) => p.startsWith('/assets/dich-vu/dao-tao-thi-dau-robotics/') && existsSync(`${ROOT}public${p}`)) && INTERESTED_IN.includes('dao-tao-thi-dau-robotics'),
+    rtPictures.filter((p) => !existsSync(`${ROOT}public${p}`)));
+  // The owner has no confirmed list of competitions (10 Dec 2026): the page names none, and only kits for mầm non / tiểu học
+  const rtText = JSON.stringify({ RT, rq });
+  check('Robotics training: no competition named (VRC, VIQRC, V5RC, World Championship, Worlds…), no VEX V5 or VEX AIM',
+    !/VIQRC|V5RC|VRC|World Championship|Worlds|VEX V5|VEX AIM|VEX EXP/i.test(rtText) && /VEX 123/.test(rtText) && /VEX GO/.test(rtText) && /VEX IQ/.test(rtText));
 }
 
 {

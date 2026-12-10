@@ -130,8 +130,8 @@ await suite(async (b) => {
     html = await get('/lien-he');
     check('Liên hệ still shows the dropdown and posts to /lien-he', html.includes('name="interestedIn"') && html.includes('action="/lien-he"'));
     const groups = [...html.matchAll(/<optgroup label="([^"]+)">([\s\S]*?)<\/optgroup>/g)].map((m) => [m[1], [...m[2].matchAll(/value="([^"]+)"/g)].map((v) => v[1])]);
-    check('"Bạn quan tâm đến": Giải pháp STEM (5) · Sản phẩm (robots) · Dịch vụ (2), then Khác',
-      JSON.stringify(groups) === JSON.stringify([['Giải pháp STEM', ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem']], ['Sản phẩm', ['san-pham-robot']], ['Dịch vụ', ['tu-van-du-hoc', 'trai-nghiem-stem']]])
+    check('"Bạn quan tâm đến": Giải pháp STEM (5) · Sản phẩm (robots) · Dịch vụ (3), then Khác',
+      JSON.stringify(groups) === JSON.stringify([['Giải pháp STEM', ['giai-phap-stem-lab', 'thiet-bi-stem', 'workshop-stem', 'dao-tao-stem', 'tap-huan-stem']], ['Sản phẩm', ['san-pham-robot']], ['Dịch vụ', ['tu-van-du-hoc', 'trai-nghiem-stem', 'dao-tao-thi-dau-robotics']]])
       && /<\/optgroup>\s*<option value="khac"/.test(html), groups);
     for (const [topic, label] of [['workshop-stem', 'Workshop trải nghiệm STEM'], ['dao-tao-stem', 'Đào tạo STEM'], ['tap-huan-stem', 'Tập huấn &amp; triển khai'], ['nonsense', 'Khác']]) {
       const pre = await get(`/lien-he?quan_tam=${topic}`);
@@ -516,7 +516,9 @@ await suite(async (b) => {
     // Study abroad shows its card picture (or main picture) once it has one, else colour art; Trải nghiệm STEM its card picture
     const studyAbroad = await (await db()).collection('services').findOne({ slug: 'tu-van-du-hoc' });
     const hasPicture = !!(studyAbroad && (studyAbroad.cardImage || studyAbroad.heroImage));
-    check('/dich-vu: a card per service (study abroad: picture or colour art, as saved) and the consultation band', svc.cards.length === 2
+    const serviceCount = await (await db()).collection('services').countDocuments();
+    check(`/dich-vu: a card per service (${serviceCount}; study abroad: picture or colour art, as saved; the Robotics training card has its picture) and the consultation band`, svc.cards.length === serviceCount
+      && svc.cards.some((c) => c.href === '/dich-vu/dao-tao-thi-dau-robotics' && c.img)
       && svc.cards.some((c) => c.href === '/dich-vu/tu-van-du-hoc' && (hasPicture ? c.img && !c.art : c.art)) && svc.cards.some((c) => c.href === '/dich-vu/trai-nghiem-stem' && c.img) && svc.band, { hasPicture, svc });
     await shot('dich-vu-1280', true);
     await b.setCookie('theme', 'dark'); await nav('/dich-vu', 200); await shot('dich-vu-dark'); await b.setCookie('theme', 'light');
@@ -705,6 +707,87 @@ await suite(async (b) => {
     const panelTags = html.match(/<div class="module-panel[^>]*>/g) || [];
     check('without JavaScript: the tab row stays hidden and all 4 programmes are on the page',
       /<div class="media-tablist" role="tablist"[^>]* hidden>/.test(html) && panelTags.length === 4 && panelTags.every((tag) => !/\shidden/.test(tag)), panelTags);
+    await nav('about:blank', 0);
+  });
+  await part(b, 'Đào tạo thi đấu Robotics cho học sinh: the page, its student form, sending a request', async () => {
+    const { nav, shot } = b;
+    const { ROBOTICS_TRAINING_CONTENT: RT, STARTER_QUESTIONS } = appRequire('./lib/service-content.js');
+    const SLUG = 'dao-tao-thi-dau-robotics';
+    const QUESTIONS = STARTER_QUESTIONS[SLUG];
+    const services = (await db()).collection('services');
+    const col = (await db()).collection('quoterequests');
+    const svc = await services.findOne({ slug: SLUG });
+    check('the service exists (scripts/add-dao-tao-thi-dau-robotics.js)', !!svc);
+    if (!svc) return;
+    await restoreLater('services', { _id: svc._id });
+    // The page as shipped, whatever an earlier run or an admin left
+    await services.updateOne({ _id: svc._id }, { $set: { titleVi: 'Đào tạo thi đấu Robotics cho học sinh', titleEn: 'Robotics Training & Competition Coaching for Students',
+      cards: RT.cards, cardsTitleVi: RT.cardsTitleVi, cardsTitleEn: RT.cardsTitleEn, steps: RT.steps, stepsTitleVi: RT.stepsTitleVi, stepsTitleEn: RT.stepsTitleEn,
+      gallery: RT.gallery, heroImage: RT.heroImage, cardImage: RT.cardImage, packages: [], questions: QUESTIONS } });
+
+    const state = () => ev(`(() => {
+      const form = document.querySelector('#yeu-cau form[data-quote-form]');
+      const boxes = form ? [...form.querySelectorAll('[name^="q_"]')] : [];
+      return { title: document.querySelector('h1').textContent.trim(),
+        menu: [...document.querySelectorAll('.main-nav .nav-dropdown-menu a')].filter((a) => a.getAttribute('href') === '/dich-vu/${SLUG}').map((a) => a.textContent.trim()),
+        cardTitles: [...document.querySelectorAll('.profile-cards .profile-card h3')].map((h) => h.textContent.trim()),
+        steps: document.querySelectorAll('.process-trail .trail-step').length,
+        gallery: document.querySelectorAll('.service-gallery img').length,
+        hero: (() => { const img = document.querySelector('.service-hero-media img'); return img ? (img.currentSrc || img.src) : null; })(),
+        questions: boxes.map((el) => el.name),
+        labels: boxes.map((el) => (form.querySelector('label[for="' + el.id + '"]') || {}).textContent.trim()),
+        grades: form ? form.querySelectorAll('[name="q_grade"] option:not([value=""])').length : 0,
+        interestBox: !!(form && form.querySelector('[name="interestedIn"]')),
+        wide: document.documentElement.scrollWidth > innerWidth,
+        overflow: [...document.querySelectorAll('main *')].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).length };
+    })()`);
+
+    await b.viewport(1280, 900);
+    await nav(`/dich-vu/${SLUG}?lang=vi`, 300);
+    let s = await state();
+    check('VI: the page has its name, and the Dịch vụ menu links to it',
+      s.title === 'Đào tạo thi đấu Robotics cho học sinh' && s.menu.length === 1 && s.menu[0] === 'Đào tạo thi đấu Robotics cho học sinh', { title: s.title, menu: s.menu });
+    check(`VI: ${RT.cards.length} level cards (Mầm non … Đội tuyển thi đấu), ${RT.steps.length} steps, ${RT.gallery.length} gallery photos, the classroom photo as main picture`,
+      s.cardTitles.join('|') === RT.cards.map((c) => c.titleVi).join('|') && s.steps === RT.steps.length && s.gallery === RT.gallery.length && /dao-tao-thi-dau-robotics\/hoc-sinh-lap-trinh-robot/.test(s.hero || ''), s);
+    check(`VI: the form asks the ${QUESTIONS.length} student questions in order (Người đăng ký, Họ và tên học sinh, Tuổi, Lớp …), Lớp has Mầm non + Lớp 1–12, no "Quan tâm đến" box`,
+      s.questions.join() === QUESTIONS.map((q) => 'q_' + q.key).join() && s.labels[1] === 'Họ và tên học sinh (hoặc tên đội) *' && s.labels[2] === 'Tuổi của học sinh' && s.grades === 13 && !s.interestBox, s);
+    await shot('dao-tao-robotics-1280');
+
+    // A guest sends a request: saved under the new topic, with the student's answers in the form's order
+    await (await db()).collection('loginthrottles').deleteMany({ _id: { $regex: '^request-ip:' } }); // the guests' 5-an-hour count
+    const guestPost = (fields) => fetch(`${BASE}/dich-vu/${SLUG}/yeu-cau`, { method: 'POST', redirect: 'manual', headers: { cookie: 'lang=vi' },
+      body: new URLSearchParams({ phone: '0912345678', message: 'Con tôi muốn học Robotics', agreePrivacy: '1', ...fields }) });
+    const name = `${MARK}-robotics-guest`;
+    const answers = { q_sender: '0', 'q_student-name': 'ZZ Nguyễn Văn An', 'q_student-age': '9', q_grade: '4', 'q_student-school': 'ZZ Tiểu học Thử', q_need: '2', q_experience: '1',
+      q_competition: '', q_students: '1', q_schedule: '1' };
+    let r = await guestPost({ name, ...answers });
+    const saved = await col.findOne({ name });
+    check('a guest sends it: 303 back to the page\'s thank-you card', r.status === 303 && r.headers.get('location') === `/dich-vu/${SLUG}?da-gui=1#yeu-cau`, { status: r.status, at: r.headers.get('location') });
+    check('saved under its own topic "dao-tao-thi-dau-robotics", with the student\'s answers (empty ones left out)', saved && saved.interestedIn === SLUG
+      && JSON.stringify((saved.details || []).map((d) => `${d.labelVi}=${d.valueVi}`)) === JSON.stringify(['Người đăng ký=Phụ huynh', 'Họ và tên học sinh (hoặc tên đội)=ZZ Nguyễn Văn An', 'Tuổi của học sinh=9',
+        'Lớp đang học=Lớp 4', 'Trường đang học=ZZ Tiểu học Thử', 'Nhu cầu=Luyện thi đấu, vào đội tuyển', 'Kinh nghiệm Robotics=Dưới 6 tháng', 'Số học sinh đăng ký=1', 'Thời gian học mong muốn=Sau giờ học'])
+      && saved.details[3].valueEn === 'Grade 4', saved && saved.details);
+
+    // Required answers: without the student's name and class nothing is saved, and the form says why
+    const missing = `${MARK}-robotics-missing`;
+    r = await guestPost({ name: missing, q_sender: '0', q_need: '0' });
+    const html = await r.text();
+    check('without the student\'s name and class: refused (400), nothing saved, both boxes marked', r.status === 400 && !(await col.findOne({ name: missing }))
+      && /data-error-for="q_student-name"/.test(html) && /data-error-for="q_grade"/.test(html), r.status);
+
+    // English
+    await nav(`/dich-vu/${SLUG}?lang=en`, 300);
+    s = await state();
+    check('EN: English name, card titles and form labels', s.title === 'Robotics Training & Competition Coaching for Students' && s.cardTitles.join('|') === RT.cards.map((c) => c.titleEn).join('|')
+      && s.labels[0] === 'You are *' && s.labels[3] === 'Current class *', { title: s.title, cards: s.cardTitles, labels: s.labels });
+
+    // Phone width: nothing wider than the screen
+    await b.viewport(390, 844);
+    await nav(`/dich-vu/${SLUG}?lang=vi`, 300);
+    s = await state();
+    check('390 px: nothing wider than the screen', !s.wide && s.overflow === 0, { wide: s.wide, overflow: s.overflow });
+    await shot('dao-tao-robotics-390', true);
+    await b.viewport(1280, 900);
     await nav('about:blank', 0);
   });
 });

@@ -6,6 +6,21 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Added
+- **New service: "Đào tạo thi đấu Robotics cho học sinh"** (`/dich-vu/dao-tao-thi-dau-robotics`, in English "Robotics Training & Competition Coaching for Students"). MTG runs Robotics classes at the school for students of every level, from kindergarten (VEX 123 for mầm non, VEX GO and VEX IQ for tiểu học), and coaches the school's competition team. The page has a "Lộ trình theo cấp học" with 4 cards (Mầm non, Tiểu học, THCS – THPT, Đội tuyển thi đấu), 5 steps from the request to the competition, and 4 photos of the company's classes. It is in the Dịch vụ menu and on the Dịch vụ page.
+  ![The new Robotics training service](docs/screenshots/1.14.3/dao-tao-thi-dau-robotics.jpg)
+  ![Its steps and photos on a phone](docs/screenshots/1.14.3/dao-tao-thi-dau-robotics-phone.jpg)
+- **Its request form is made for a student.** Besides the sender's name and contact, it asks who is registering (parent, student, teacher or school), the student's name (or team name), age, class (Mầm non, Lớp 1–12), school, what they need (start from scratch, advanced classes, competition training, a class or team for the school), Robotics experience, the competition they are aiming for, the number of students and the preferred time. Its requests have their own topic in Admin → Yêu cầu and on the dashboard.
+- `scripts/add-dao-tao-thi-dau-robotics.js` adds the service to a copy's database (`--env-file .env.demo` for the demo), filling only what is still empty.
+
+### Changed
+- Chính sách bảo mật (10/12/2026) now says that a Robotics registration also holds the student's name, age, class and school, entered by a parent, guardian or the school.
+- The Dịch vụ page's banner line now names all three services.
+
+---
+
 ## [1.14.2] - 2026-12-10
 
 ### Changed
