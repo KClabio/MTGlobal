@@ -6,7 +6,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.14.1] - 2026-12-10
 
 ### Changed
 - **Trải nghiệm STEM, Robotics & AI: the Robotics programme is now "Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc".** At the customer's request the programme's heading is now "Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc" (in English: "Robotics, AI & IoT Experience at NIC Hoa Lac"), and its text also mentions building IoT circuits with sensors and LEDs. It shows 13 photos from the company's renamed folder: the Robot Lab and VEX AIM photos, plus 10 new photos of children building IoT kits at NIC Hòa Lạc (6 on screen, the rest under "Xem thêm 7 ảnh"). The Robot Lab photo that appeared twice is gone. The tab keeps its name, "Robotics & AI (VEX AIM)".
@@ -16,7 +16,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [1.14.0] - 2026-12-10
+## [1.14.0] - 2026-12-10 · `d041a13`
 
 ### Changed
 - **Trải nghiệm STEM, Robotics & AI: new photos and tab names.** The Robotics & AI programme now shows 4 photos of children driving VEX AIM robots at the Robot Lab, and one of them is the page's main picture. The programmes are now called "Robotics & AI (VEX AIM)", "Trải nghiệm Maker" and "Nông nghiệp thông minh IoT" (in English: "Maker Experience" and "Smart Farming IoT"). The Maker programme has 7 photos and Nông nghiệp thông minh IoT 11, following the company's updated photo folders.
