@@ -6,7 +6,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.14.3] - 2026-12-10
 
 ### Added
 - **New service: "Đào tạo thi đấu Robotics cho học sinh"** (`/dich-vu/dao-tao-thi-dau-robotics`, in English "Robotics Training & Competition Coaching for Students"). MTG runs Robotics classes at the school for students of every level, from kindergarten (VEX 123 for mầm non, VEX GO and VEX IQ for tiểu học), and coaches the school's competition team. The page has a "Lộ trình theo cấp học" with 4 cards (Mầm non, Tiểu học, THCS – THPT, Đội tuyển thi đấu), 5 steps from the request to the competition, and 4 photos of the company's classes. It is in the Dịch vụ menu and on the Dịch vụ page.
@@ -21,7 +21,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [1.14.2] - 2026-12-10
+## [1.14.2] - 2026-12-10 · `36b373a`
 
 ### Changed
 - **Trải nghiệm STEM, Robotics & AI: the Maker and Nông nghiệp thông minh IoT texts now say concretely what children do.** Like the Robotics programme, each opens with where and for whom, and lists five activities. Trải nghiệm Maker: MTG brings UNIMAT mini machine tools (a small scroll saw and drill) to the school, for kindergarten and primary children, run class by class. Nông nghiệp thông minh IoT: in a high-tech greenhouse, children see sensors for temperature and humidity, automatic watering and fertilising, and the greenhouse watched and controlled from a phone, then plant and harvest for themselves. Headings, tab names and photos are unchanged.
