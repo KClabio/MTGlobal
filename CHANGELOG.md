@@ -6,6 +6,16 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Trải nghiệm STEM, Robotics & AI: the Maker and Nông nghiệp thông minh IoT texts now say concretely what children do.** Like the Robotics programme, each opens with where and for whom, and lists five activities. Trải nghiệm Maker: MTG brings UNIMAT mini machine tools (a small scroll saw and drill) to the school, for kindergarten and primary children, run class by class. Nông nghiệp thông minh IoT: in a high-tech greenhouse, children see sensors for temperature and humidity, automatic watering and fertilising, and the greenhouse watched and controlled from a phone, then plant and harvest for themselves. Headings, tab names and photos are unchanged.
+  ![Trải nghiệm Maker with its new text](docs/screenshots/1.14.2/trai-nghiem-maker-text.jpg)
+  ![Nông nghiệp thông minh IoT with its new text](docs/screenshots/1.14.2/trai-nghiem-nong-nghiep-text.jpg)
+- `scripts/update-trai-nghiem-photos.js` also writes these two texts into a copy's database (`--env-file .env.demo` for the demo), leaving any text changed in the admin as it is.
+
+---
+
 ## [1.14.1] - 2026-12-10
 
 ### Changed

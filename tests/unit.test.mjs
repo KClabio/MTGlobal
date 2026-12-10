@@ -706,6 +706,15 @@ check('login limit: keys are case-insensitive', lt.keyFor('email', ' An@Truong.V
   check('Robotics programme: the customer\'s heading "Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc", IoT in its text in both languages',
     TRAI_NGHIEM_CONTENT.modules[0].titleVi === 'Trải nghiệm Robotics AI, IoT tại NIC Hòa Lạc' && /IoT/.test(TRAI_NGHIEM_CONTENT.modules[0].textVi) && /IoT/.test(TRAI_NGHIEM_CONTENT.modules[0].textEn),
     TRAI_NGHIEM_CONTENT.modules[0].titleVi);
+  // Maker and Nông nghiệp say concretely what happens (equipment, where, ages), with a 5-line activity list like Robotics
+  const [, maker, farmText] = TRAI_NGHIEM_CONTENT.modules;
+  const listLines = (text, head) => { const part = text.split(`\n\n${head}\n`)[1] || ''; return part.split('\n').filter((l) => l.startsWith('- ')).length; };
+  check('Maker text: UNIMAT machines brought to the school, ages named, 5 activities (VI + EN)',
+    /UNIMAT/.test(maker.textVi) && /tại trường/.test(maker.textVi) && /mầm non/.test(maker.textVi) && /UNIMAT/.test(maker.textEn) && /school/.test(maker.textEn)
+      && listLines(maker.textVi, 'Hoạt động') === 5 && listLines(maker.textEn, 'Activities') === 5, maker.textVi);
+  check('Nông nghiệp thông minh IoT text: sensors, automatic watering, phone control, ages named, 5 activities (VI + EN)',
+    /cảm biến/.test(farmText.textVi) && /tự động/.test(farmText.textVi) && /điện thoại/.test(farmText.textVi) && /mầm non/.test(farmText.textVi)
+      && /sensors/.test(farmText.textEn) && /phone/.test(farmText.textEn) && listLines(farmText.textVi, 'Hoạt động') === 5 && listLines(farmText.textEn, 'Activities') === 5, farmText.textVi);
   const q = STARTER_QUESTIONS['trai-nghiem-stem'];
   check('Trải nghiệm STEM form: the programme (required), age, participants, province; choices in both languages',
     q.map((x) => x.key).join() === 'program,level,participants,province' && q[0].required && q[0].options.length === 4 && q.every((x) => x.type !== 'choice' || x.options.every((o) => o.vi && o.en)), q);
