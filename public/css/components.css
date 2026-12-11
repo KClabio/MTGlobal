@@ -247,6 +247,8 @@ html:not(.js) .site-toast { animation: site-toast-in 450ms cubic-bezier(.22, 1, 
 @media (max-width: 400px) { .backup-codes { grid-template-columns: 1fr; } }
 .checkbox-row { display: flex; align-items: center; gap: 8px; }
 .checkbox-row input { width: auto; }
+/* ".form-group label" (a block) is more specific: without this, a consent text that wraps starts its next line under the tick */
+.form-group label.checkbox-row { display: flex; }
 /* "Tôi đồng ý với Chính sách bảo mật" (request forms, sign-up) and the line under the Google button */
 .consent-row { align-items: flex-start; gap: 11px; font-size: .92rem; color: var(--mtg-ink); cursor: pointer; }
 .consent-row input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--mtg-blue); cursor: pointer; }

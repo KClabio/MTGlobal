@@ -13,6 +13,10 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 - **The pre-launch test campaign (`npm run qa`) now also checks what was added since the first campaign.** Use case 45 tries "Quên mật khẩu" the way a visitor or an attacker would: the emailed link works once and expires, a known and an unknown email get the same page, and the limits on reset emails hold when asks arrive together. Use case 46 downloads "Tải dữ liệu của tôi" as PDF, Word and text and checks that it holds everything the privacy policy lists and nobody else's data. Use case 47 fills in the Robotics student form with correct, empty, wrong, very long and emoji values.
 - **The campaign can check the demo on Render as a visitor would** (use cases 50 and 51, `QA_RENDER_URL`): wake-up time, HTTPS and security headers, "hidden from Google", every page, picture and file, page speed, accessibility, and whether the demo runs the same files as this computer, plus a passive OWASP ZAP scan. These only open pages: they send no form and create nothing on the demo.
 
+### Fixed
+- **The "Tôi đồng ý" tick sits beside its text again.** On Đăng ký the consent text runs over two lines, and its second line, with the "Chính sách bảo mật" link, started under the tick instead of beside it, so the link wrapped round the tick: hard to tap the right one on a phone, and below the WCAG 2.2 target-size rule (found by the re-test of 10 December). A general form rule had turned the tick's row into plain text flow on every consent tick, the request forms included (there the text only wrapped on narrow phones). Now the tick stands on the left with the whole text in a column beside it, as designed; the text's look is unchanged.
+  ![Đăng ký on a phone: both lines of the consent text beside the tick](docs/screenshots/1.14.4/dang-ky-consent-tick-phone.jpg)
+
 ---
 
 ## [1.14.3] - 2026-12-10

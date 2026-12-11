@@ -1,5 +1,6 @@
 // Accounts: show/hide password (eye) on login, register and profile; profile page over HTTP (about/news language,
-// avatar + bio rules, password change); role badge (view only); oversized photo refused in the browser.
+// avatar + bio rules, password change); role badge (view only); oversized photo refused in the browser; the consent
+// tick on Đăng ký and the request form (text in a column beside it, links clear of it: WCAG 2.2 target size).
 import { existsSync, readdirSync, unlinkSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -397,6 +398,40 @@ await suite(async (b) => {
     check('"Xóa ảnh" confirmed: "Đã xóa ảnh đại diện.", the two letters (ZX), no button', after.msg === 'Đã xóa ảnh đại diện.' && after.initials === 'ZX' && !after.del, after);
     check('… and the photo file is deleted', !existsSync(PUBLIC + saved));
     await b.shot('avatar-deleted');
+  });
+
+  await part(b, 'consent tick: its text in a column beside it, links clear of it (WCAG 2.2 target size)', async () => {
+    // The re-test of 10 December found the Đăng ký tick (18 × 18 px) with a link wrapped round it: ".form-group label"
+    // made every consent label a block, so its second line started under the tick. Measured per line box, on both forms.
+    const MEASURE = `[...document.querySelectorAll('.consent-row input[type=checkbox]')].map((box) => {
+      const t = box.getBoundingClientRect(), label = box.closest('label'), span = label.querySelector('span');
+      const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+      const linkLines = [...label.querySelectorAll('a')].flatMap((a) => [...a.getClientRects()]);
+      const gap = (o) => Math.hypot(Math.max(o.left - cx, 0, cx - o.right), Math.max(o.top - cy, 0, cy - o.bottom));
+      return { id: box.id, display: getComputedStyle(label).display, textFrom: Math.round(span.getBoundingClientRect().left - t.right),
+        linesFrom: Math.round(Math.min(...linkLines.map((o) => o.left)) - t.right), closestLink: Math.round(Math.min(...linkLines.map(gap))),
+        lines: Math.round(span.getBoundingClientRect().height / parseFloat(getComputedStyle(span).lineHeight)) };
+    })`;
+    let twoLines = false;
+    for (const [w, h] of [[390, 844], [1280, 900]]) {
+      await b.viewport(w, h);
+      for (const lang of ['vi', 'en']) {
+        for (const page of ['/dang-ky', '/lien-he']) {
+          await b.nav(`${page}?lang=${lang}`, 300);
+          const ticks = await b.ev(MEASURE);
+          check(`${page} ${lang} @${w}: one consent tick`, ticks.length === 1, ticks);
+          for (const m of ticks) {
+            if (m.lines >= 2) twoLines = true;
+            check(`${page} ${lang} @${w}: the tick and its text sit side by side (flex)`, m.display === 'flex', m);
+            check(`… every line of the text, links included, starts right of the tick`, m.textFrom >= 8 && m.linesFrom >= 8, m);
+            check(`… no link within 12 px of the tick's centre (WCAG 2.5.8 spacing)`, m.closestLink >= 12, m);
+          }
+        }
+      }
+    }
+    check('the long case was measured: a consent text of two lines or more', twoLines);
+    await b.viewport(1280, 900);
+    await b.nav('/?lang=vi', 200); // the next parts expect Vietnamese
   });
 
   await part(b, 'sign-up checks, then login, then Trang chủ', async () => {
