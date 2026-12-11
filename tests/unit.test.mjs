@@ -490,13 +490,60 @@ check('login limit: keys are case-insensitive', lt.keyFor('email', ' An@Truong.V
   const { EventEmitter } = await import('node:events');
 
   check('no warnings off the live server', productionWarnings({}).length === 0);
-  const complete = { NODE_ENV: 'production', TRUST_PROXY: '1', SESSION_COOKIE_SECURE: 'true', SITE_URL: 'https://mtg.vn', CLOUDINARY_CLOUD_NAME: 'x', SMTP_USER: 'u', SMTP_PASS: 'p' };
+  const complete = { NODE_ENV: 'production', TRUST_PROXY: '1', SESSION_COOKIE_SECURE: 'true', SITE_URL: 'https://mtg.vn', MONGO_URI: 'mongodb+srv://u:p@c.mongodb.net/mtglobal_db?retryWrites=true', CLOUDINARY_CLOUD_NAME: 'x', CLOUDINARY_API_KEY: 'k', CLOUDINARY_API_SECRET: 's', SMTP_HOST: 'smtp.gmail.com', SMTP_PORT: '465', SMTP_USER: 'u@gmail.com', SMTP_PASS: 'p', SMTP_FROM: 'MTG <u@gmail.com>', ALERT_EMAIL_TO: 'a@example.com, b@example.com', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', GOOGLE_REDIRECT_URL: 'https://mtg.vn/dang-nhap/google/callback' };
   check('no warnings with everything set', productionWarnings(complete).length === 0, productionWarnings(complete));
-  for (const key of ['TRUST_PROXY', 'SESSION_COOKIE_SECURE', 'SITE_URL', 'CLOUDINARY_CLOUD_NAME', 'SMTP_USER', 'SMTP_PASS']) {
+  for (const key of ['TRUST_PROXY', 'SESSION_COOKIE_SECURE', 'SITE_URL', 'CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'ALERT_EMAIL_TO', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET']) {
     const got = productionWarnings({ ...complete, [key]: '' });
     check(`a warning when ${key} is blank`, got.length >= 1, got);
   }
   check('a Secure cookie without TRUST_PROXY gets its own warning', productionWarnings({ ...complete, TRUST_PROXY: '' }).some((w) => w.includes('logging in fails')));
+  // Values the site would quietly misread (the demo's SITE_URL once read https://mtglobal=demo.onrender.com)
+  const warnsAbout = (patch, words) => { const got = productionWarnings({ ...complete, ...patch }); return { ok: got.some((w) => words.every((x) => w.includes(x))), got }; };
+  const quiet = (patch) => productionWarnings({ ...complete, ...patch });
+  for (const [label, url, words] of [
+    ['a "=" in the host', 'https://mtglobal=demo.onrender.com', ['mtglobal=demo.onrender.com', 'not a valid host name']],
+    ['an underscore in the host', 'https://mtg_vn.com', ['not a valid host name']],
+    ['a host without a dot', 'https://mtgvn', ['not a valid host name']],
+    ['a space', 'https://mtg.vn /', ['holds a space']],
+    ['no https://', 'mtg.vn', ['not a web address']],
+    ['another scheme', 'ftp://mtg.vn', ['instead of https://']],
+    ['http:// on a real address', 'http://mtg.vn', ['https://mtg.vn']],
+    ['a page after the address', 'https://mtg.vn/trang-chu', ['without a page']],
+    ['a "?" after the address', 'https://mtg.vn/?lang=vi', ['without a page']],
+  ]) { const r = warnsAbout({ SITE_URL: url }, ['SITE_URL', ...words]); check(`SITE_URL with ${label} is named`, r.ok, r.got); }
+  check('SITE_URL with a slash at the end, or http://localhost for a trial on this computer, is fine', quiet({ SITE_URL: 'https://mtg.vn/' }).length === 0 && quiet({ SITE_URL: 'http://localhost:3003', GOOGLE_REDIRECT_URL: '' }).length === 0, [quiet({ SITE_URL: 'https://mtg.vn/' }), quiet({ SITE_URL: 'http://localhost:3003', GOOGLE_REDIRECT_URL: '' })]);
+  const hideTrue = warnsAbout({ HIDE_FROM_SEARCH: 'true' }, ['HIDE_FROM_SEARCH is "true"', 'NOT hidden']);
+  check('HIDE_FROM_SEARCH=true (not 1) is named: the site is not hidden', hideTrue.ok, hideTrue.got);
+  check('… HIDE_FROM_SEARCH=1 and no setting are not called mistakes', !quiet({ HIDE_FROM_SEARCH: '1' }).some((w) => w.includes('NOT hidden')) && !quiet({}).some((w) => w.includes('HIDE_FROM_SEARCH')));
+  for (const [value, bad] of [['yes', true], ['on', true], ['1', false], ['2', false], ['true', false], ['loopback, 10.0.0.0/8', false], ['127.0.0.1', false]]) {
+    check(`TRUST_PROXY="${value}" ${bad ? 'is' : 'is not'} called a typo`, quiet({ TRUST_PROXY: value }).some((w) => w.includes('does not understand')) === bad, quiet({ TRUST_PROXY: value }));
+  }
+  const secureWord = warnsAbout({ SESSION_COOKIE_SECURE: 'True' }, ['"True"', 'exact word true']);
+  check('SESSION_COOKIE_SECURE=True names the value and the exact word', secureWord.ok, secureWord.got);
+  const halfCloud = warnsAbout({ CLOUDINARY_API_SECRET: '' }, ['CLOUDINARY_API_SECRET', 'local disk']);
+  check('Cloudinary with its name but no secret is named: uploads go to the disk', halfCloud.ok, halfCloud.got);
+  const noHost = warnsAbout({ SMTP_HOST: '' }, ['SMTP_HOST', 'no emails']);
+  check('an email account without SMTP_HOST is named: no emails', noHost.ok, noHost.got);
+  check('… and with no email account at all, the old message stays', quiet({ SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' }).some((w) => w.startsWith('SMTP_USER / SMTP_PASS are not set')));
+  const badPort = warnsAbout({ SMTP_PORT: '465a' }, ['SMTP_PORT', 'not a number']);
+  check('SMTP_PORT that is not a number is named', badPort.ok, badPort.got);
+  const gmailFrom = warnsAbout({ SMTP_FROM: 'MTG <other@gmail.com>' }, ['other@gmail.com', 'u@gmail.com']);
+  check('Gmail with SMTP_FROM another address than SMTP_USER is named', gmailFrom.ok, gmailFrom.got);
+  check('… another mail host may send from another address', quiet({ SMTP_HOST: 'mail.mtg.vn', SMTP_FROM: 'info@mtg.vn' }).length === 0, quiet({ SMTP_HOST: 'mail.mtg.vn', SMTP_FROM: 'info@mtg.vn' }));
+  const badAlert = warnsAbout({ ALERT_EMAIL_TO: 'a@example.com, mtg.ltd68' }, ['"mtg.ltd68"', 'not an email address']);
+  check('ALERT_EMAIL_TO with something that is not an email address is named', badAlert.ok, badAlert.got);
+  const oneGoogle = warnsAbout({ GOOGLE_CLIENT_SECRET: '' }, ['Only GOOGLE_CLIENT_ID', 'stays hidden']);
+  check('only one of the two Google keys is named: the button stays hidden', oneGoogle.ok, oneGoogle.got);
+  check('… no Google keys at all is not a mistake (the button is simply off)', quiet({ GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', GOOGLE_REDIRECT_URL: '' }).length === 0);
+  const googleElsewhere = warnsAbout({ GOOGLE_REDIRECT_URL: 'https://localhost:3001/dang-nhap/google/callback' }, ['localhost:3001', 'mtg.vn', '/dang-nhap/google/callback']);
+  check('a Google return address on another host than SITE_URL is named', googleElsewhere.ok, googleElsewhere.got);
+  for (const [label, uri, words] of [
+    ['no database name', 'mongodb+srv://u:p@c.mongodb.net/?retryWrites=true', ['names no database', '"test"']],
+    ['no database name and no slash', 'mongodb://h1:27017,h2:27017?replicaSet=rs0', ['names no database']],
+    ['another kind of address', 'https://c.mongodb.net/mtglobal_db', ['does not start with mongodb://']],
+  ]) { const r = warnsAbout({ MONGO_URI: uri }, ['MONGO_URI', ...words]); check(`MONGO_URI with ${label} is named`, r.ok, r.got); }
+  check('… the long Atlas form with a database name is fine', quiet({ MONGO_URI: 'mongodb://h1:27017,h2:27017,h3:27017/mtglobal_demo?tls=true&replicaSet=atlas-x&authSource=admin' }).length === 0);
+  check('none of this is checked off the live server', productionWarnings({ SITE_URL: 'https://mtglobal=demo', HIDE_FROM_SEARCH: 'true', TRUST_PROXY: 'yes' }).length === 0);
 
   check('settings memory: 60 s on the live server', settingsCacheSeconds({ NODE_ENV: 'production' }) === 60);
   check('… until the next save on a test computer', settingsCacheSeconds({}) === Infinity);
@@ -775,7 +822,7 @@ check('login limit: keys are case-insensitive', lt.keyFor('email', ' An@Truong.V
   const headerOf = (hidden) => { const set = {}; let nexted = false; noindexHeader({ hidden })({}, { set: (k, v) => { set[k] = v; } }, () => { nexted = true; }); return { set, nexted }; };
   check('hidden: every answer says "X-Robots-Tag: noindex, nofollow"', headerOf(true).set['X-Robots-Tag'] === 'noindex, nofollow' && headerOf(true).nexted);
   check('… the real website sends no such header', Object.keys(headerOf(false).set).length === 0 && headerOf(false).nexted);
-  const complete = { NODE_ENV: 'production', TRUST_PROXY: '1', SESSION_COOKIE_SECURE: 'true', SITE_URL: 'https://mtg.vn', CLOUDINARY_CLOUD_NAME: 'x', SMTP_USER: 'u', SMTP_PASS: 'p' };
+  const complete = { NODE_ENV: 'production', TRUST_PROXY: '1', SESSION_COOKIE_SECURE: 'true', SITE_URL: 'https://mtg.vn', MONGO_URI: 'mongodb+srv://u:p@c.mongodb.net/mtglobal_db?retryWrites=true', CLOUDINARY_CLOUD_NAME: 'x', CLOUDINARY_API_KEY: 'k', CLOUDINARY_API_SECRET: 's', SMTP_HOST: 'smtp.gmail.com', SMTP_PORT: '465', SMTP_USER: 'u@gmail.com', SMTP_PASS: 'p', SMTP_FROM: 'MTG <u@gmail.com>', ALERT_EMAIL_TO: 'a@example.com, b@example.com', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', GOOGLE_REDIRECT_URL: 'https://mtg.vn/dang-nhap/google/callback' };
   check('the live server log says when the site is hidden from search engines', productionWarnings({ ...complete, HIDE_FROM_SEARCH: '1' }).some((w) => w.includes('HIDE_FROM_SEARCH=1')));
 
   const { COPIED, uploadPaths, looseUploadMentions, replaceUploads, cloudinaryOptions, cleanForDemo } = appRequire('./lib/demo-copy.js');

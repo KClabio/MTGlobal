@@ -1,5 +1,5 @@
 // The site in live mode (NODE_ENV=production), as extra copies beside the test server: what its log says about missing
-// settings, a second copy picking up a settings change made elsewhere, a clean stop, and stopping when it can't start.
+// settings (and none with a complete set; mistyped values are checked in unit), a second copy picking up a settings change made elsewhere, a clean stop, and stopping when it can't start.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { suite, part, check, db, ROOT, restoreLater, stamp } from './lib/index.mjs';
@@ -11,6 +11,9 @@ const LIVE = {
   PORT: String(PORT),
   SESSION_SECRET: 'zz-test-only-'.padEnd(48, 'x'),
   TRUST_PROXY: '', SESSION_COOKIE_SECURE: '', SITE_URL: '', CLOUDINARY_CLOUD_NAME: '', SMTP_USER: '', SMTP_PASS: '',
+  // The settings lib/production-checks.js also reads, blank unless a part sets them (whatever the test server has)
+  CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '', SMTP_HOST: '', SMTP_PORT: '', SMTP_FROM: '', ALERT_EMAIL_TO: '',
+  GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', GOOGLE_REDIRECT_URL: '', HIDE_FROM_SEARCH: '',
   MAIL_TEST_DIR: path.join(ROOT, 'tests', 'output', 'mail'),
 };
 
@@ -63,7 +66,8 @@ await suite(async (b) => {
   });
 
   await part(b, 'no warnings with the live settings in place', async () => {
-    const copy = startCopy({ TRUST_PROXY: '1', SESSION_COOKIE_SECURE: 'true', SITE_URL: BASE3, CLOUDINARY_CLOUD_NAME: 'zz-test', CLOUDINARY_API_KEY: '', SMTP_USER: 'zz', SMTP_PASS: 'zz' });
+    // Fake Cloudinary and email values: this part uploads and sends nothing (emails would go to MAIL_TEST_DIR anyway)
+    const copy = startCopy({ TRUST_PROXY: '1', SESSION_COOKIE_SECURE: 'true', SITE_URL: BASE3, CLOUDINARY_CLOUD_NAME: 'zz-test', CLOUDINARY_API_KEY: 'zz', CLOUDINARY_API_SECRET: 'zz', SMTP_HOST: 'smtp.example.com', SMTP_USER: 'zz', SMTP_PASS: 'zz', ALERT_EMAIL_TO: 'zz-alerts@example.com' });
     try {
       await ready(copy);
       check('the log has no setting warnings', !copy.log.includes('Live server setting:'), copy.log.slice(0, 600));
