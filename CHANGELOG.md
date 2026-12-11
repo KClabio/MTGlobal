@@ -6,7 +6,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.14.4] - 2026-12-11
 
 ### Added
 - **The live server now names mistyped settings in its log, not only missing ones.** At every start it writes a "Live server setting: …" line when a value would be quietly misread: a `SITE_URL` that isn't a real web address (the demo's once read `https://mtglobal=demo.onrender.com`, so every link preview pointed nowhere), with `http://` or a page after it; `HIDE_FROM_SEARCH` written as `true` instead of `1` (the site would not be hidden); a `TRUST_PROXY` or `SESSION_COOKIE_SECURE` value Express doesn't understand; a Cloudinary account without its key or secret (uploads would go to the server's disk); an email account without `SMTP_HOST`, a port that isn't a number, a Gmail `SMTP_FROM` other than the account, or no `ALERT_EMAIL_TO`; only one of the two Google keys, or a Google return address on another site; and a `MONGO_URI` without a database name (MongoDB would use one called "test"). Nothing stops the site: these are warnings to read after each deploy.
@@ -19,7 +19,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [1.14.3] - 2026-12-10
+## [1.14.3] - 2026-12-10 · `c748ba5`
 
 ### Added
 - **New service: "Đào tạo thi đấu Robotics cho học sinh"** (`/dich-vu/dao-tao-thi-dau-robotics`, in English "Robotics Training & Competition Coaching for Students"). MTG runs Robotics classes at the school for students of every level, from kindergarten (VEX 123 for mầm non, VEX GO and VEX IQ for tiểu học), and coaches the school's competition team. The page has a "Lộ trình theo cấp học" with 4 cards (Mầm non, Tiểu học, THCS – THPT, Đội tuyển thi đấu), 5 steps from the request to the competition, and 4 photos of the company's classes. It is in the Dịch vụ menu and on the Dịch vụ page.
