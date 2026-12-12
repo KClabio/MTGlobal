@@ -6,6 +6,11 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **The testing tools are up to date, and their 35 known package flaws are gone (GitHub listed 12 of them).** Lighthouse (page speed) moved to version 13, Playwright (the browsers of the test campaign) to 1.66, autocannon to 9, axe-core (accessibility checks) to 4.14.1 and the W3C HTML checker to 26.12.9; nodemon, which restarts the development server after a change, now uses a fixed copy of the file-matching package it relies on. Nothing changes on the website itself: these tools run only on the development computer, and the website's own packages still have no known flaws.
+
 ## [1.14.4] - 2026-12-11
 
 ### Added
