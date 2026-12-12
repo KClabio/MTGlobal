@@ -52,35 +52,7 @@ Pages load them as one file: `/css/site.css` (admin: `/css/admin-all.css`), join
 - `npm test` runs every `tests/*.test.mjs` in headless Chrome against :3001. It prints only failures, then one line: `N passed, M failed (… files, …s)`.
 - `npm test -- dashboard nav` runs only the files whose names match. `--verbose` also shows passes. `--shots` saves screenshots to `tests/output/` (gitignored).
 - A failing file is run once more; if it passes then, it is reported as "flaky".
-- **Test files:**
-
-  | File | Covers |
-  |---|---|
-  | `home` | home "Lĩnh vực hoạt động" slider (wheel, drag, arrows, read as a list), "← Về trang chủ" and "← Quay lại" links |
-  | `nav` | header dropdowns, keyboard, account menu, phone drawer (Esc, Tab stays in the header, aria-expanded); theme switches, admin toasts, dark-mode contrast; tab icon (favicon) |
-  | `solutions` | Giải pháp menu, pages, assets, /giai-phap landing, STEM Lab page, "Khám phá thêm", equipment tabs + search, process trails |
-  | `projects-news` | project school levels + searches, news search |
-  | `partners` | partner strips, partner pages, partner admin, tile rows + hover |
-  | `services` | request forms (contact, robot pages), requests without an account (robot trap box, 5 an hour, login back to the form), thank-you card, changing a sent request, message limit + "too long" page (413), an empty POST answers 400 (not 500), Dịch vụ landing, Trải nghiệm STEM programme tabs (click, keys, photos + "Xem thêm", photo box, 390 px, dark, EN, print, no JS, old /dich-vu/phan-phoi-san-pham address) |
-  | `mail` | request emails: Cài đặt chung → "Email thông báo", staff email (Reply-To the sender, HTML layout, typed text escaped, "Xác nhận yêu cầu" button), Yêu cầu → Xác nhận (logged out → login → back, the page, sending, "Đã liên hệ", resend, only staff), sender's confirmation (only when staff confirm, request's VI/EN, no typed text), changed request, written to `tests/output/mail` |
-  | `visits` | visit counter (what counts: browsers on public pages, not staff/robots/admin) and Tổng quan "Lượt xem trang" (total, day bars, top pages, pages that bring requests); takes its views off afterwards |
-  | `chat` | Zalo / Messenger button: Thông tin công ty fields, menu (Enter, Esc, click outside), one-link button, footer + Liên hệ links, phone, drawer, dark, print |
-  | `media` | watch-only videos, "Sắp ra mắt" overlay |
-  | `help` | Hỗ trợ page (groups, search, topic tiles, `#q-…` links, phone width), links to it (footer, account menu, forms, Hồ sơ), Admin → Hỗ trợ (group tabs, add/edit/hide/order within a group/delete, search across groups) |
-  | `accounts` | password eye, profile page, role badge, avatar size, "Xóa ảnh", sign-up checks, login notice |
-  | `google` | "Đăng nhập bằng Google" (fake Google on :3002): new account, sync at each login, joining an email account, cancel / forged return, photo delete, first password |
-  | `dashboard` | dashboard numbers, charts, animations, hover; random sample requests each run (`DASH_SEED=<n>` repeats one; a failure shows its seed) |
-  | `admin-lists` | permissions, notifications, drag order, list search, filter chips, request delete, delete dialog, admin menu scroll + ☰ slide-in menu (≤960px), users by role, user list owners first + "Tìm theo" search/sort |
-  | `admin-editor` | admin sidebar, Giải pháp page editor, Cài đặt chung, Thông tin công ty, plain-text content, Dịch vụ editor ("Thẻ nội dung", pictures, "Chương trình": rows, photo order/remove/upload, refused saves) |
-  | `a11y` | axe-core on one page of each kind (VI + EN, logged out and in), /admin and Yêu cầu → Xác nhận (also 390 px, long data): heading levels in order, card pictures with `alt=""`, clean lists, no controls inside the pie pictures, spoken names that start with the visible text, named columns on the admin lists; keyboard focus ring on form fields, search boxes, partner logos, videos |
-  | `two-factor` | staff two-step login: setup (QR, key, backup codes), password → code, backup codes, 5 wrong codes, customers untouched, Hồ sơ (new codes, change phone), "Đặt lại 2 bước", 390 px light/dark, printing the codes |
-  | `errors` | error log: a failing page (`/__test/boom`, test server only) is saved once and counted, one alert email an hour (written to `tests/output/mail`), Admin → Nhật ký lỗi (badge, dashboard notice, Đã xem, Xoá), 403 for customers |
-  | `security` | form posts from another website refused (`lib/same-origin.js`): guest form, profile, logout, admin save; the same from this site, without Origin/Referer, and from a real browser still work |
-  | `live-server` | starts extra copies in live mode on :3003: missing-setting warnings in the log, a second copy picks up a settings change by itself, a clean stop, stopping when the port is taken or the database is unreachable |
-  | `unit` | plain logic in `lib/`, no browser or server |
-  | `forgot-password` | "Quên mật khẩu": same answer for any email, the emailed link (one use, 60 minutes, replaced by a newer one), password rules, other devices logged out, 3 emails an hour, staff still need the code, no email account → "contact MTG", 390 px |
-  | `admin-bad-values` | admin forms (project, product, partner, news) given a repeated field, a field with [brackets] or one value where the page keeps a list; many saves at the same moment (settings, one product, partners asking for one address); a help answer of only tags; nothing reaches the error log |
-  | `print` | print layout (`b.printMedia()`), light + dark: no menu/buttons/footer links, black on white, Giải pháp pages whole (folds opened on `beforeprint`, every photo tab, full process trail) |
+- **Which file tests what:** each `tests/*.test.mjs` starts with a comment saying what it covers. List them all with `head -1 tests/*.test.mjs` and pick the files that match a change. When a file starts covering something new, update its first comment.
 - Staff accounts from `createUser(tag, 'admin' | 'owner')` have passed two-step login (they return `twoStepSecret`). A test that logs staff in again, or makes an account staff in the database, uses `passTwoStep(client, { secret })` and `twoStepCode(secret)`. The test server lets one code be reused (`TWO_STEP_TEST_REUSE=1`).
 - Settings changed in a test must be put back through an admin save (see `restoreSettingsNow` in `admin-editor.test.mjs`): the server caches site settings.
 - Tests use the dev database, but only with temporary data:
@@ -100,17 +72,9 @@ Pages load them as one file: `/css/site.css` (admin: `/css/admin-all.css`), join
 
 ## Real-world test campaign (`npm run qa`)
 **The report: always load it.** At the start of every session, open the artifact "MTGlobal Pre-launch Test Report" (https://claude.ai/artifact/4GqH7cV5oNUsiH7m8SqdrY) with the Artifact tool, `action: "read"`, so you know the open findings when the owner mentions one. The page is large: read the saved copy in parts. Search it for a finding's title, or for `"severity"` to list the findings. Never read it whole.
-- It is built from `tests/output/qa/report/index.html` (`node tests/qa/build-report.mjs`). After a fix:
-  - add an entry to `tests/output/qa/fixes.json` (title, id, severity, on, reason, consequence, how, evidence)
-  - re-run the use case (`npm run qa -- --only <n>`)
-  - rebuild, then republish to the **same** URL (Artifact publish with `url`)
-- The artifact is private. Keep its content (security findings) out of git and out of README.
-
-- `tests/qa/run.mjs` runs the scenarios in `tests/qa/scenarios/*.mjs` (smoke, load/stress/spike/endurance, forms, sessions, links, accessibility, browsers, print, page speed) against its own MongoDB on :27018 (`tests/output/qa/mongo-data`, content copied from the dev database, made-up accounts and requests) and its own site on :3001. It never touches :3000 or the dev data.
-- Progress is saved in `tests/output/qa/progress.json` after every step: `--status`, `--resume`, `--only 26,29`, `--restart 29`, `--pause` (or Ctrl+C). `QA_FAST=1` shortens the long runs (for testing the checkpoints).
-- `node tests/qa/build-report.mjs` turns the results into `tests/output/qa/report/index.html` (template `tests/qa/report.html`). Results and the report stay out of git (the repo is public; security findings).
-- Don't run `npm test` and `npm run qa` at the same time (both use :3001).
-- Use cases 38–44 use the official tools: 38 OWASP ZAP (the Windows app, headless; `winget install ZAP.ZAP`), 39 OWASP ASVS probes, 40–41 the W3C HTML/CSS checker (`vnu-jar`, a devDependency), 42 WCAG 2.2 checks in Playwright, 43 SEO + structured data, 44 ZAP logged in as the owner on the admin pages (it puts the QA database and `public/uploads` back afterwards). 38, 40–41 and 44 need Java (`winget install EclipseAdoptium.Temurin.17.JRE`); if `java` isn't found in an older shell, put `C:\Program Files\Eclipse Adoptium\jre-…\bin` on the PATH. The QA copy writes its emails to `tests/output/qa/mail`, never sends them.
+- The artifact is private. Keep its content (security findings) out of git and out of README. Results and the report (`tests/output/qa/`, `tests/qa/build-report.mjs`, `tests/qa/report.html`) stay out of git.
+- The campaign runs against its own database (:27018) and site (:3001), never :3000 or the dev data. Don't run `npm test` and `npm run qa` at the same time (both use :3001).
+- **Running it, or updating the report after a fix** (`fixes.json`, re-run, rebuild, republish to the same URL): follow the `qa-campaign` skill (`.claude/skills/qa-campaign/SKILL.md`).
 
 ## Branches: build, test, then merge
 - **Every change to the website** (new feature, update to a feature, fix) starts on its own branch from an up-to-date `main`: `git switch main`, `git pull`, `git switch -c <type>/<short-name>`. The type is `feature/` (new), `update/` (changing an existing feature) or `fix/`, e.g. `feature/zalo-button`. Notes-only edits (CLAUDE.md, memory) need no branch.
@@ -144,25 +108,14 @@ Pages load them as one file: `/css/site.css` (admin: `/css/admin-all.css`), join
 ## Commits and releases
 - **Commit to `main` only through a merge the owner asked for** (see "Branches"). Commits on a feature branch need no asking.
 - **Release on GitHub only when the owner explicitly says so** ("release", "publish on GitHub"). Never release on your own, and never straight after a merge. "Merge" means merge only.
-- Each release is a version (one tag + GitHub Release), holding every merge since the previous one. The first was 1.0.0 (1.1.0 = every security, critical and major fix from the pre-launch test).
-- **Choosing the version: decided by me at every release, without asking.** Read every waiting merge again (`git log origin/main..main`, the `## [Unreleased]` section, and `git diff --stat origin/main..main` where a message is unclear), give each merge a level, and use the **highest** one (one minor merge among patches makes a minor release):
-  - **Patch** (1.0.0 → 1.0.1): small fixes, minor errors, optimisation and speed, any small change. E.g. a typo, a fixed check, a faster query. Run the release command without `--version` (it adds 0.0.1).
-  - **Minor** (1.0.0 → 1.1.0): a new feature, finishing a half-done feature, a new layout: any addition or change that is quite visible and affects what visitors see or how they use the pages. E.g. the "Xác nhận yêu cầu" button, the new Trang chủ top section, the email layout. Add `--version X.Y.0` (the minor number + 1, patch back to 0).
-  - **Major** (1.0.0 → 2.0.0): fundamental changes: rewriting the structure, redesigning or replacing the core tech stack or how the website works underneath. E.g. moving off Express/EJS or MongoDB, a full rewrite. Add `--version X.0.0`.
-  - Say the chosen version and a one-line reason before the dry run. A version the owner names ("release 2.0.0") wins.
+- **Releasing** (only when asked): follow the `release` skill (`.claude/skills/release/SKILL.md`): choosing patch / minor / major by myself, the screenshot folder, `npm run release` with `--dry-run` first.
 - Each branch writes its changes under `## [Unreleased]` at the top of `CHANGELOG.md` (under the intro and `---`), with `### Added` / `### Changed` / `### Fixed` / `### Removed`, in plain words for business readers. Merges add to the same section until the release dates it.
 - Screenshots (from 1.0.10 on): for visible changes, the branch copies 1–3 small JPGs from `tests/output/` to `docs/screenshots/<expected next version>/` (at release, if the decided version differs, `git mv` the folder to the real version and update its changelog links before the dry run) and links each under the item it shows, by relative path (`![…](docs/screenshots/1.0.10/x.jpg)`). The script makes them work on the Release page and stops if one isn't in git. The repo is public: no admin pages with real customer data.
-- **Release routine** (owner asked for it):
-  1. Decide the version (see "Choosing the version"): read the waiting merges, pick patch / minor / major, and say which and why. Rename the screenshot folder if needed.
-  2. On `main`, with the merges waiting there (`git log --oneline origin/main..main`); stage any extra file by name (`git add <files>`), never `git add -A`.
-  3. Run `npm run release -- -m "<two plain sentences>" --session <Claude-Session url>` (+ `--version X.Y.Z` for minor or major). Try `--dry-run` first: it lists the waiting merges and the version.
-- The script dates the section, sets the version in `package.json`, and makes the version commit (on top of the waiting merges) with this trailer:
+- Merge commits on `main` (and the release script's version commit) end with this trailer:
   ```
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   Claude-Session: <this session's url>
   ```
-  It then tags `vX.Y.Z`, pushes `main` (every waiting merge with it) and the tag, and creates the GitHub Release. Merge commits on `main` carry the same trailer. Each release's notes hold the whole changelog from that version down to 1.0.0.
-- `node scripts/release.js --notes-only 1.0.7` prints one release's notes, so an older release can be rebuilt with `gh release edit`.
 - Repo: https://github.com/KClabio/MTGlobal (public). Branch `main`.
 
 ## Habits that keep sessions short
@@ -186,7 +139,7 @@ When a mistake or error turns up (a failing test, a crash, something the owner s
 - **Admin forms keep what they don't send:** a test's settings restore posted Thông tin công ty without the new Zalo/Messenger boxes and would have wiped them. When a form gains a field, its save keeps the stored value when the field isn't posted.
 - **Compare saved objects with defaults:** a test comparing a whole saved object broke when the model gained a field (the Zalo/Messenger boxes, then again the tax code boxes). Compare with the new defaults filled in, or compare only the fields that matter; when a model gains a field, grep the tests for whole-object comparisons of it first.
 - **Empty POST bodies:** in Express 5, `req.body` is undefined for a POST without data, and every form crashed. `server.js` now turns it into `{}`: keep that line.
-- **Editing files from the shell:** Bash/Python heredocs turned `\n` and `\r` into real line breaks, and CRLF files got mixed endings; Git Bash's `sed -i` silently turns a CRLF file into LF (and `grep` there doesn't see the CRs, so count them with Node). Edit with the Edit tool, or write the editing script with the Write tool, and keep the file's line endings. The working copy is CRLF even where git stores LF, so a whole-file Write or an inserted `\n` makes LF or mixed files too: before committing, count `\r\n` against `\n` per changed file with Node (13 November: `sed -i` turned `routes/admin.js` and `server.js` into LF again).
+- **Editing files from the shell:** Bash/Python heredocs turned `\n` and `\r` into real line breaks, and CRLF files got mixed endings; Git Bash's `sed -i` silently turns a CRLF file into LF (and `grep` there doesn't see the CRs, so count them with Node). Edit with the Edit tool, or write the editing script with the Write tool, and keep the file's line endings. The working copy is CRLF even where git stores LF, so a whole-file Write or an inserted `\n` makes LF or mixed files too: before committing, count `\r\n` against `\n` per changed file with Node (13 November: `sed -i` turned `routes/admin.js` and `server.js` into LF again). Inside a double-quoted `node -e "…"`, bash also runs `$('id')` and `$(…)` as commands and expands `${…}`: on 10 December five `$('…')` calls vanished from the report template. Put such scripts in a file (Write tool) and run it.
 - **sharp:** in one chain `trim()` runs before `extract()`. Crop first, then trim in a second step.
 - **QA page lists:** the crawler picked up a font file as a "page" and the accessibility scan stopped. Page lists skip non-page files (`tests/qa/lib/pages.mjs` `SKIP`).
 - **Postman MCP:** form fields (`urlencoded`) inside folders are dropped when a collection is saved. Use raw bodies with a `Content-Type: application/x-www-form-urlencoded` header.
@@ -225,3 +178,6 @@ When a mistake or error turns up (a failing test, a crash, something the owner s
 - **The data copy must match the privacy policy:** "Tải dữ liệu của tôi" left out the page viewed before a form, which Chính sách bảo mật (`lib/privacy-policy.js`) lists as collected. When an account or request field is added, add it to `lib/data-export.js` too (or note why it stays out: staff-only notes, other people's data), and compare the export with the policy's list.
 - **Look at the real files before matching their addresses:** the demo copy script matched uploads as `/uploads/<folder>/<file>`, but the partner logos sit one folder deeper (`/uploads/images/partners/x.png`), so the demo would have shown broken logos; its dry run against a throwaway database listed them. Before writing a pattern for stored paths, list the real ones (`find public/uploads -type d`, or the dry run), and test the deepest case.
 - **Node on this PC can't look up `mongodb+srv://` addresses:** Node asks a DNS server at 127.0.0.1 that refuses SRV lookups (`querySrv ECONNREFUSED`), while Windows' own lookups work. Use Atlas's standard `mongodb://host1,host2,host3/…?tls=true&replicaSet=…&authSource=admin` form ("Legacy URI String") in `.env.demo`; diagnose with `dns.getServers()` and a `Resolver` set to 1.1.1.1.
+- **Checking a deployed copy: compare like with like, and open the real page before trusting a finding:** the first Render check reported "172 missing pictures" (Cloudinary addresses hold commas, `f_auto,q_auto,…`, and the check split `srcset` at every comma) and "different code" (this PC's CRLF working copy gives other fingerprints than Render's LF checkout of the same commit). Split `srcset` at a comma followed by a space, build expected fingerprints from `git show HEAD:<file>`, and look at the page (curl) before writing a finding. The same check found a real problem no local test can see: a mistyped `SITE_URL` in Render's dashboard.
+- **A report must draw from the results that exist:** the rebuilt QA report showed empty sections, because its stress table expected an 800-people step that the run never reaches (it stops at the first broken step), and one script error stopped everything after it. Build tables from the keys present, and open the built report in a browser (served over http; the browser tool refuses `file://`) and read its console before publishing.
+- **A general rule can quietly beat a component's class:** `.form-group label { display: block }` is more specific than `.checkbox-row { display: flex }`, so every consent tick's row was plain text flow, its 11 px gap ignored, and on Đăng ký the wrapped line (with a link) started under the tick; tests only looked at short texts on one line. When a component sits inside a form group, check its computed `display` in a test, and measure a text long enough to wrap, per line (`getClientRects()`), at 390 px.
