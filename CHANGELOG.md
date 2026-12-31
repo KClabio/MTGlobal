@@ -6,7 +6,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.14.5] - 2026-12-31
 
 ### Changed
 - **The testing tools are up to date, and their 35 known package flaws are gone (GitHub listed 12 of them).** Lighthouse (page speed) moved to version 13, Playwright (the browsers of the test campaign) to 1.66, autocannon to 9, axe-core (accessibility checks) to 4.14.1 and the W3C HTML checker to 26.12.9; nodemon, which restarts the development server after a change, now uses a fixed copy of the file-matching package it relies on. Nothing changes on the website itself: these tools run only on the development computer, and the website's own packages still have no known flaws.
@@ -15,7 +15,7 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 - **Two known flaws in the website's own packages are gone (found on 31 December).** The database package mongoose moves from 9.13.2 to 9.14.2: a carefully made search could slip extra options past the site's own checks. semver, which the picture tool sharp uses, moves from 7.8.5 to 7.8.6: an odd version text could make it run very slowly. Both flaws were published after 15 December and rated moderate. Nothing changes on the pages.
 - **Four new flaws in the testing tools are gone too.** The W3C HTML checker moves to 26.12.22, and three smaller packages inside Lighthouse and nodemon are updated. These run only on the development computer.
 
-## [1.14.4] - 2026-12-11
+## [1.14.4] - 2026-12-11 · `caa8735`
 
 ### Added
 - **The live server now names mistyped settings in its log, not only missing ones.** At every start it writes a "Live server setting: …" line when a value would be quietly misread: a `SITE_URL` that isn't a real web address (the demo's once read `https://mtglobal=demo.onrender.com`, so every link preview pointed nowhere), with `http://` or a page after it; `HIDE_FROM_SEARCH` written as `true` instead of `1` (the site would not be hidden); a `TRUST_PROXY` or `SESSION_COOKIE_SECURE` value Express doesn't understand; a Cloudinary account without its key or secret (uploads would go to the server's disk); an email account without `SMTP_HOST`, a port that isn't a number, a Gmail `SMTP_FROM` other than the account, or no `ALERT_EMAIL_TO`; only one of the two Google keys, or a Google return address on another site; and a `MONGO_URI` without a database name (MongoDB would use one called "test"). Nothing stops the site: these are warnings to read after each deploy.
