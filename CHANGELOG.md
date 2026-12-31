@@ -6,6 +6,11 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
+## [Unreleased]
+
+### Added
+- **The pre-launch test campaign can run the website as two copies, the way the live server will** (use case 52, `npm run qa -- --only 52`). The live server runs two copies so a busy moment or a crash of one doesn't stop the site, but every load test so far ran one copy. Use case 52 starts two copies on a small server (2 processor cores, 512 MB each) and checks: 50 people at once, rising crowds up to 400, a sudden rush of 200, one copy crashing while people browse, a change in Thông tin công ty reaching the other copy within a minute, logins and the wrong-password limit working across both copies, and pictures made by both copies at once. Its numbers stand beside the one-copy results in the test report. Nothing changes on the website itself.
+
 ## [1.14.5] - 2026-12-31
 
 ### Changed

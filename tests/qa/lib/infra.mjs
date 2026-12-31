@@ -47,6 +47,7 @@ function killPid(pid) { try { execFileSync('taskkill', ['/PID', String(pid), '/F
 let mongod = null;
 let server = null;
 let serverSmall = false;
+let serverCopies = 1;
 let client = null;
 
 async function mongoUp() {
@@ -80,14 +81,23 @@ export const infra = {
     mongod = null; writePid('mongod', null);
   },
 
-  /** The site on :3001 against the QA database. small: 1 CPU core and 512 MB, like a small cloud server. */
-  async startServer({ small = false, env = {} } = {}) {
+  /** The site on :3001 against the QA database. small: 1 CPU core and 512 MB, like a small cloud server.
+   *  copies: 2 runs it as two copies on one port, as PM2 does on the live server (tests/qa/lib/copies.cjs); "small"
+   *  is then 2 CPU cores for the whole group (the recommended 2 vCPU server) and 512 MB per copy, and the settings
+   *  memory lasts 60 s as on the live server (lib/settings.js), so a save reaches the other copy. */
+  async startServer({ small = false, copies = 1, env = {} } = {}) {
     if (await siteUp()) {
       if (server) return;
       throw new Error(`Port ${PORT} is already used by another server (npm test running?). Stop it first.`);
     }
     const log = createWriteStream(path.join(QA_DIR, 'server.log'), { flags: 'a' });
-    const args = small ? ['--max-old-space-size=512', 'server.js'] : ['server.js'];
+    const args = copies > 1 ? [path.join(ROOT, 'tests', 'qa', 'lib', 'copies.cjs')] : small ? ['--max-old-space-size=512', 'server.js'] : ['server.js'];
+    if (copies > 1) {
+      env = {
+        QA_COPIES: String(copies), QA_COPY_ARGS: small ? '--max-old-space-size=512' : '', QA_AFFINITY: small ? String(2 ** copies - 1) : '',
+        SETTINGS_CACHE_SECONDS: '60', ...env,
+      };
+    }
     server = spawn(process.execPath, args, {
       cwd: ROOT,
       env: {
@@ -105,19 +115,45 @@ export const infra = {
     server.stdout.pipe(log); server.stderr.pipe(log);
     writePid('server', server.pid);
     serverSmall = small;
-    if (small) {
-      // One CPU core for the whole process (Windows processor affinity)
+    serverCopies = copies;
+    if (small && copies === 1) {
+      // One CPU core for the whole process (Windows processor affinity); two copies set theirs in copies.cjs
       execFileSync('powershell.exe', ['-NoProfile', '-Command', `(Get-Process -Id ${server.pid}).ProcessorAffinity = 1`]);
     }
-    for (let i = 0; i < 80; i++) { await sleep(250); if (await siteUp()) return; }
+    for (let i = 0; i < 80; i++) {
+      await sleep(250);
+      if (await siteUp()) {
+        if (copies === 1) return;
+        // Every copy up, not only the first one
+        for (let j = 0; j < 80; j++) { if ((await this.copyPids()).length >= copies) return; await sleep(250); }
+        throw new Error(`Only some of the ${copies} copies started (see tests/output/qa/server.log)`);
+      }
+    }
     throw new Error('QA site did not start on :3001 (see tests/output/qa/server.log)');
   },
   async stopServer() {
     if (!server) return;
     const s = server; server = null; writePid('server', null);
-    s.kill();
+    if (serverCopies > 1) killPid(s.pid); // the starter and its copies together (taskkill /T)
+    else s.kill();
+    serverCopies = 1;
     for (let i = 0; i < 40 && (await siteUp()); i++) await sleep(250);
     void s;
+  },
+  get copies() { return serverCopies; },
+  /** Process ids of the running copies (two-copies mode), from Windows: the node processes the starter started */
+  copyPids() {
+    if (!server || serverCopies === 1) return Promise.resolve([]);
+    const cmd = `(Get-CimInstance Win32_Process -Filter "ParentProcessId=${server.pid} AND Name='node.exe'").ProcessId`;
+    return new Promise((resolve) => {
+      execFile('powershell.exe', ['-NoProfile', '-Command', cmd], { encoding: 'utf8' }, (err, out) => resolve(err ? [] : out.split(/\s+/).filter(Boolean).map(Number)));
+    });
+  },
+  /** Ends one copy at once, as a crash would; the starter starts another. Returns its process id. */
+  async killCopy() {
+    const [pid] = await this.copyPids();
+    if (pid) { try { execFileSync('taskkill', ['/PID', String(pid), '/F'], { stdio: 'ignore' }); } catch { /* already gone */ } }
+    return pid;
   },
   async restartServer(opts) { await this.stopServer(); await this.startServer(opts); },
 
@@ -126,6 +162,20 @@ export const infra = {
   stats() {
     if (!server) return Promise.resolve(null);
     const pid = server.pid;
+    if (serverCopies > 1) {
+      // Two copies: the starter plus each copy, added up; `copies` holds each copy's own numbers
+      return new Promise((resolve) => {
+        const cmd = `$ids = @(${pid}) + @((Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} AND Name='node.exe'").ProcessId); Get-Process -Id $ids -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $($_.PrivateMemorySize64) $($_.TotalProcessorTime.TotalSeconds) $($_.Handles)" }`;
+        execFile('powershell.exe', ['-NoProfile', '-Command', cmd], { encoding: 'utf8' }, (err, out) => {
+          if (err) return resolve(null);
+          const rows = out.trim().split(/\r?\n/).map((l) => l.trim().split(' ')).filter((v) => v.length === 4)
+            .map((v) => ({ pid: +v[0], memMB: Math.round(+v[1] / 1048576), cpuSec: +(+v[2]).toFixed(2), handles: +v[3] }));
+          if (!rows.length) return resolve(null);
+          const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
+          resolve({ memMB: sum('memMB'), cpuSec: +sum('cpuSec').toFixed(2), handles: sum('handles'), copies: rows.filter((r) => r.pid !== pid) });
+        });
+      });
+    }
     return new Promise((resolve) => {
       const cmd = `$p = Get-Process -Id ${pid}; "$($p.PrivateMemorySize64) $($p.TotalProcessorTime.TotalSeconds) $($p.Handles)"`;
       execFile('powershell.exe', ['-NoProfile', '-Command', cmd], { encoding: 'utf8' }, (err, out) => {
@@ -165,8 +215,9 @@ export const infra = {
     // Left over from a run that was killed: its site server (its database is reused)
     const old = readPids();
     if (old.server) { killPid(old.server); writePid('server', null); await sleep(500); }
-    // The campaign itself (simulated visitors) keeps off CPU core 0, which a "small server" run gets to itself
-    try { execFileSync('powershell.exe', ['-NoProfile', '-Command', `(Get-Process -Id ${process.pid}).ProcessorAffinity = ${2 ** Math.min(32, (await import('node:os')).cpus().length) - 2}`]); } catch { /* keep all cores */ }
+    // The campaign itself (simulated visitors) keeps off CPU cores 0 and 1, which a "small server" run gets to itself
+    // (one copy: core 0; two copies: cores 0 and 1)
+    try { execFileSync('powershell.exe', ['-NoProfile', '-Command', `(Get-Process -Id ${process.pid}).ProcessorAffinity = ${2 ** Math.min(32, (await import('node:os')).cpus().length) - 4}`]); } catch { /* keep all cores */ }
     await this.startMongo();
     await this.startServer({ small });
     await this.seed();
