@@ -11,6 +11,10 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 ### Changed
 - **The testing tools are up to date, and their 35 known package flaws are gone (GitHub listed 12 of them).** Lighthouse (page speed) moved to version 13, Playwright (the browsers of the test campaign) to 1.66, autocannon to 9, axe-core (accessibility checks) to 4.14.1 and the W3C HTML checker to 26.12.9; nodemon, which restarts the development server after a change, now uses a fixed copy of the file-matching package it relies on. Nothing changes on the website itself: these tools run only on the development computer, and the website's own packages still have no known flaws.
 
+### Fixed
+- **Two known flaws in the website's own packages are gone (found on 31 December).** The database package mongoose moves from 9.13.2 to 9.14.2: a carefully made search could slip extra options past the site's own checks. semver, which the picture tool sharp uses, moves from 7.8.5 to 7.8.6: an odd version text could make it run very slowly. Both flaws were published after 15 December and rated moderate. Nothing changes on the pages.
+- **Four new flaws in the testing tools are gone too.** The W3C HTML checker moves to 26.12.22, and three smaller packages inside Lighthouse and nodemon are updated. These run only on the development computer.
+
 ## [1.14.4] - 2026-12-11
 
 ### Added
