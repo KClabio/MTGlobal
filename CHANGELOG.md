@@ -6,12 +6,12 @@ Each release published on GitHub is one version: the first is **1.0.0** and ever
 
 ---
 
-## [Unreleased]
+## [1.14.6] - 2027-01-01
 
 ### Added
 - **The pre-launch test campaign can run the website as two copies, the way the live server will** (use case 52, `npm run qa -- --only 52`). The live server runs two copies so a busy moment or a crash of one doesn't stop the site, but every load test so far ran one copy. Use case 52 starts two copies on a small server (2 processor cores, 512 MB each) and checks: 50 people at once, rising crowds up to 400, a sudden rush of 200, one copy crashing while people browse, a change in Thông tin công ty reaching the other copy within a minute, logins and the wrong-password limit working across both copies, and pictures made by both copies at once. Its numbers stand beside the one-copy results in the test report. Use case 53 repeats the 4-hour busy day (30 people browsing) on the same two copies and records each copy's memory every minute, to show whether either copy keeps growing over a long day. Nothing changes on the website itself.
 
-## [1.14.5] - 2026-12-31
+## [1.14.5] - 2026-12-31 · `2163261`
 
 ### Changed
 - **The testing tools are up to date, and their 35 known package flaws are gone (GitHub listed 12 of them).** Lighthouse (page speed) moved to version 13, Playwright (the browsers of the test campaign) to 1.66, autocannon to 9, axe-core (accessibility checks) to 4.14.1 and the W3C HTML checker to 26.12.9; nodemon, which restarts the development server after a change, now uses a fixed copy of the file-matching package it relies on. Nothing changes on the website itself: these tools run only on the development computer, and the website's own packages still have no known flaws.
