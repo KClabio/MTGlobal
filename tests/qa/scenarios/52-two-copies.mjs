@@ -2,6 +2,7 @@
 // server: 2 CPU cores for both, 512 MB each (tests/qa/lib/copies.cjs). Load, stress and a spike beside the one-copy
 // numbers of 26–28; one copy crashing; a settings save reaching the other copy; logins and the wrong-password limit
 // across both copies; and pictures resized by both copies at once from an empty picture cache.
+// 53 · 29's long day (30 people for 4 hours) on the same two copies, with each copy's memory every minute.
 // QA_FAST=1 shortens every run (used to try the code); real runs use the durations below.
 import { existsSync, readFileSync, renameSync, rmSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
@@ -330,5 +331,83 @@ export const scenarios = [
       const original = ctx.state.originalAddress;
       if (original) await db.collection('sitesettings').updateOne({ 'contactInfo.address': original + MARK }, { $set: { 'contactInfo.address': original } });
     },
+  },
+  {
+    // 29's long day (one copy), on two copies: memory per copy each minute, to see whether either keeps growing
+    id: 53,
+    name: 'Long day on two copies: 30 people for 4 hours (endurance)',
+    types: ['Endurance', 'Performance'],
+    async run(ctx) {
+      const flows = makeFlows(publicPages());
+      const totalMin = FAST ? 3 : 240;
+      const minutes = ctx.state.minutes || [];
+      if (minutes.filter((m) => !m.gap).length >= totalMin) return;
+      await ctx.infra.restartServer(TWO);
+      const db = await ctx.infra.db();
+      if (minutes.length) minutes.push({ gap: true, at: new Date().toISOString(), note: 'resumed after an interruption (server restarted)' });
+      // Each copy keeps its place ("slot"); a copy that stops and is started again counts as a restart.
+      // A restart of the whole server (resume) starts the slots afresh.
+      let slots = [];
+      let restarts = ctx.state.restarts || 0;
+      const place = (copies) => {
+        const pids = copies.map((c) => c.pid);
+        const fresh = pids.filter((p) => !slots.includes(p));
+        if (!slots.length) { slots = pids.slice(0, 2); return; }
+        for (let i = 0; i < slots.length && fresh.length; i++) {
+          if (!pids.includes(slots[i])) { slots[i] = fresh.shift(); restarts++; }
+        }
+      };
+      let bucket = [];
+      let minuteStart = Date.now();
+      const done = () => minutes.filter((m) => !m.gap).length;
+      const remaining = totalMin - done();
+      ctx.log(`${remaining} minute(s) to go (${done()} done before)…`);
+      let stopEarly = false;
+      const ticker = setInterval(async () => {
+        const recs = bucket; bucket = [];
+        const s = summarize(recs, (Date.now() - minuteStart) / 1000); minuteStart = Date.now();
+        const stats = await ctx.infra.stats();
+        if (stats && stats.copies) place(stats.copies);
+        const copies = slots.map((pid) => { const c = stats && stats.copies && stats.copies.find((x) => x.pid === pid); return c ? { pid, memMB: c.memMB, handles: c.handles } : null; });
+        const sessions = await db.collection('sessions').countDocuments().catch(() => null);
+        const conns = await db.admin().command({ serverStatus: 1 }).then((x) => x.connections.current).catch(() => null);
+        minutes.push({ at: new Date().toISOString(), pages: s.pageViews, p50: s.pageMs.p50, p95: s.pageMs.p95, errors: s.errors, memMB: stats && stats.memMB, handles: stats && stats.handles, cpuSec: stats && stats.cpuSec, copies, restarts, sessions, mongoConnections: conns });
+        if (ctx.checkpoint(`minute ${done()} of ${totalMin}`, { minutes, restarts })) stopEarly = true;
+        if (done() % 15 === 0) { ctx.log(`minute ${done()}: p95 ${s.pageMs.p95} ms, memory ${copies.map((c) => (c ? c.memMB : '?')).join(' + ')} MB, restarts ${restarts}, sessions ${sessions}`); await removeLoadRequests(ctx); }
+      }, 60000 / (FAST ? 6 : 1));
+      await runUsers({ users: 30, seconds: (remaining * 60) / (FAST ? 6 : 1) + 2, rampSec: 20, flows, keep: false, onRecord: (r) => bucket.push(r), shouldStop: () => stopEarly || ctx.stopRequested() });
+      clearInterval(ticker);
+      await removeLoadRequests(ctx);
+      if (done() < totalMin) return 'paused';
+
+      const real = minutes.filter((m) => !m.gap);
+      const firstHour = real.slice(5, 65); const lastHour = real.slice(-60);
+      const avg = (a, f) => { const v = a.map(f).filter((x) => typeof x === 'number'); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
+      const copyMem = (i) => (m) => m.copies && m.copies[i] ? m.copies[i].memMB : null;
+      const perCopy = [0, 1].map((i) => ({
+        memFirstHourMB: avg(firstHour, copyMem(i)),
+        memLastHourMB: avg(lastHour, copyMem(i)),
+        memPeakMB: Math.max(0, ...real.map(copyMem(i)).filter((x) => typeof x === 'number')),
+        // still growing at the end? the last 30 minutes against the 30 before
+        last30VsBeforePct: real.length >= 60 ? Math.round((100 * (avg(real.slice(-30), copyMem(i)) - avg(real.slice(-60, -30), copyMem(i)))) / Math.max(1, avg(real.slice(-60, -30), copyMem(i)))) : null,
+      }));
+      const trend = {
+        memFirstHourMB: avg(firstHour, (m) => m.memMB), memLastHourMB: avg(lastHour, (m) => m.memMB),
+        p95FirstHour: avg(firstHour, (m) => m.p95), p95LastHour: avg(lastHour, (m) => m.p95),
+        sessionsEnd: real[real.length - 1].sessions, errors: real.reduce((s, m) => s + (m.errors || 0), 0),
+        restarts, perCopy, gaps: minutes.filter((m) => m.gap).length,
+        oneCopy: oneCopy(29, 'trend'),
+      };
+      ctx.result('trend', trend);
+      ctx.log(`two copies, 4 hours: memory ${perCopy.map((c) => `${c.memFirstHourMB} → ${c.memLastHourMB} MB`).join(' and ')}, p95 ${trend.p95FirstHour} → ${trend.p95LastHour} ms, errors ${trend.errors}, restarts ${restarts}`);
+      if (trend.errors) ctx.finding({ severity: 'medium', title: 'Errors during the 4-hour run on two copies', detail: `${trend.errors} failed requests over ${real.length} minutes`, fix: 'Read tests/output/qa/server.log and the minutes in progress.json (step 53).' });
+      if (restarts) ctx.finding({ severity: 'high', title: 'A copy of the site stopped during the 4-hour run', detail: `${restarts} restart(s); PM2 would start it again, but its visitors saw errors meanwhile`, fix: 'Read tests/output/qa/server.log around the restart.' });
+      if (trend.p95FirstHour && trend.p95LastHour > 1.5 * trend.p95FirstHour) ctx.finding({ severity: 'medium', title: 'Pages get slower over a long day on two copies', detail: `p95 ${trend.p95FirstHour} ms in the first hour, ${trend.p95LastHour} ms in the last`, fix: 'Look for something that grows over time (memory, sessions, open connections).' });
+      perCopy.forEach((c, i) => {
+        if (c.memPeakMB > 450 || (c.last30VsBeforePct !== null && c.last30VsBeforePct > 10)) ctx.finding({ severity: 'medium', title: `Copy ${i + 1} of the site keeps using more memory over a long day`, detail: `${c.memFirstHourMB} MB in the first hour, ${c.memLastHourMB} MB in the last, peak ${c.memPeakMB} MB of its 512 MB; last 30 minutes ${c.last30VsBeforePct}% above the 30 before`, fix: 'Look for a memory leak; on the live server PM2 can restart a copy above a memory limit (max_memory_restart).' });
+      });
+      await ctx.infra.restartServer({ small: false });
+    },
+    cleanup: removeLoadRequests,
   },
 ];
